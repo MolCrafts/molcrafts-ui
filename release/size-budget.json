@@ -1,6 +1,8 @@
 {
-  "@molcrafts/ui/preview": 8868,
+  "@molcrafts/ui/preview": 9357,
   "@molcrafts/ui/shadow": 5161,
+  "@molcrafts/ui/react-error": 999,
+  "@molcrafts/ui/native-error": 24756,
   "@molcrafts/ui-vega": 196551,
   "@molcrafts/ui-vega/preset": 2306,
   "@molcrafts/ui-vega/view": 185018,

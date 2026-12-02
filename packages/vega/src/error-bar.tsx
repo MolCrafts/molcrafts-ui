@@ -1,1 +1,0 @@
-../../ui/src/preview/error-bar.tsx

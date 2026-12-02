@@ -27,6 +27,7 @@ MOLCRAFTS_TEST_PORT=46011 pnpm test:consumer
 pnpm build:storybook
 MOLCRAFTS_STORYBOOK_PORT=46012 pnpm test:storybook
 pnpm verify:consumer-tarball
+pnpm verify:react18-tarball
 pnpm release:status
 pnpm prepare:release
 ```

@@ -4,7 +4,7 @@ Scientific rendering and Fluent host integrations for MolCrafts products. The fo
 
 | Package | Public entries |
 | --- | --- |
-| [@molcrafts/ui](packages/ui/README.md) | `/preview` mounts an embedded viewer header or notice. `/shadow` carries the host theme, styles, portals and focus into a shadow root. |
+| [@molcrafts/ui](packages/ui/README.md) | `/preview` mounts an embedded viewer header or notice. `/react-error` and `/native-error` render the error bar in React and native hosts. `/shadow` carries the host theme, styles, portals and focus into a shadow root. |
 | [@molcrafts/ui-vega](packages/vega/README.md) | The root exports the React Vega viewer. `/view` mounts a framework-independent Vega view. `/preset` prepares publication figures. |
 | [@molcrafts/ui-vega-lite](packages/vega-lite/README.md) | The root compiles Vega-Lite and reuses the Vega viewer. `/element` registers a chart element. `/browser.js` registers it when loaded on a page. |
 | [@molcrafts/ui-conformance](packages/conformance/README.md) | The Node API and `molcrafts-ui-conformance` command check a UI source tree against the documented Fluent choices and engineering contracts. |

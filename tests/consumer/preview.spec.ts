@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { assertErrorDisclosure } from "../chart-error";
+import { assertErrorDisclosure, assertExplanationLayout, assertWrappedError } from "../chart-error";
 import { capture } from "../evidence";
 import { accessibilityViolations } from "./axe";
 
@@ -222,9 +222,7 @@ for (const mode of ["light", "dark"] as const) {
     await capture(page, info, `consumer-structure-error-${mode}`);
     await assertErrorDisclosure(alert, "Could not load the structure.", "Invalid atom record");
     await frame.evaluate(el => { (el as HTMLElement).style.width = "200px"; });
-    const sentence = alert.getByText("Could not load the structure.", { exact: true });
-    expect(await sentence.evaluate(el => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).toBeGreaterThan(1);
-    expect(await alert.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await assertWrappedError(alert, "Could not load the structure.");
     await frame.getByRole("button", { name: "Open sample structure" }).click();
     await expect(page.locator("#notice-dark")).toBeHidden();
     await page.evaluate(() => window.preview.notice.update({ kind: "empty", message: "No selection" }));
@@ -240,20 +238,13 @@ test("C7.4 at 390px lengthy preview diagnostics wrap and scroll below the explan
   const path = "/measurements/" + "ab".repeat(900);
   await page.evaluate(path => window.preview.notice.update({
     kind: "error", message: "Could not read the selected measurements file.",
-    explanation: "The file contains an unknown column.", detail: path + "\n\nInvalid column",
+    explanation: "The file contains an unknown column.", detail: path + "\r\n \t\r\n  Invalid column",
   }), path);
   const alert = dark(page).getByRole("alert");
   await alert.getByRole("button", { name: "Details" }).press("Enter");
-  await assertErrorDisclosure(alert, "Could not read the selected measurements file.", path + "\nInvalid column",
+  await assertErrorDisclosure(alert, "Could not read the selected measurements file.", path + "\n  Invalid column",
     { initiallyOpen: true, longDiagnostic: true });
-  const explanation = alert.getByText("The file contains an unknown column.");
-  const technical = alert.locator("code");
-  const panel = explanation.locator("..");
-  const gap = await panel.evaluate(el => parseFloat(getComputedStyle(el).getPropertyValue("--spacingVerticalXS")));
-  const textBox = (await explanation.boundingBox())!;
-  const codeBox = (await technical.boundingBox())!;
-  expect(Math.abs(codeBox.y - textBox.y - textBox.height - gap)).toBeLessThanOrEqual(1);
-  expect((await technical.textContent())?.includes("\n\n")).toBe(false);
+  await assertExplanationLayout(alert, "Could not read the selected measurements file.", "The file contains an unknown column.");
   const bounds = (await alert.boundingBox())!;
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
 });

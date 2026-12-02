@@ -14,8 +14,8 @@ async function labelBounds(trigger: Locator) {
       if (walker.currentNode.textContent?.trim() === "Details") {
         const range = document.createRange();
         range.selectNodeContents(walker.currentNode);
-        const { right, top, bottom } = range.getBoundingClientRect();
-        return { right, top, bottom };
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        return { left, right, top, bottom };
       }
     }
     throw new Error("Missing visible Details label");
@@ -62,7 +62,7 @@ export async function assertErrorDisclosure(alert: Locator, sentence: string, di
   const summary = alert.getByText(sentence, { exact: true });
   const message = alert.locator("code");
   const icon = alert.locator("svg:visible").first();
-  const chevron = alert.locator("svg:visible").last();
+  const chevron = alert.locator("svg:visible").nth(1);
   const dismiss = alert.getByRole("button", { name: "Dismiss", exact: true });
   await expect(trigger).toHaveAttribute("aria-expanded", String(initiallyOpen));
   if (initiallyOpen) await trigger.press("Space");
@@ -83,7 +83,8 @@ export async function assertErrorDisclosure(alert: Locator, sentence: string, di
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(trigger).toBeFocused();
   await expect(message).toBeVisible();
-  await expect(message).toHaveText(diagnostic);
+  if (typeof diagnostic === "string") expect(await message.textContent()).toBe(diagnostic);
+  else await expect(message).toHaveText(diagnostic);
   // Wait for Fluent's disclosure animation to finish before measuring its final layout.
   await alert.evaluate(async el => {
     await Promise.all(el.getAnimations({ subtree: true }).filter(animation => animation.playState === "running" &&
@@ -130,4 +131,70 @@ export async function assertErrorDisclosure(alert: Locator, sentence: string, di
     await expect(message).toBeHidden();
     await expect(trigger).toBeFocused();
   }
+}
+
+async function appearance(bar: Locator, sentence: string, dismissible: boolean) {
+  const origin = (await bar.boundingBox())!;
+  const layout = await bar.evaluate(el => {
+    const css = getComputedStyle(el);
+    return { padding: css.padding, background: css.backgroundColor, border: css.borderTopColor };
+  });
+  const sentenceEl = bar.getByText(sentence, { exact: true });
+  const font = (el: Locator) => el.evaluate(node => {
+    const css = getComputedStyle(node);
+    return { family: css.fontFamily, size: css.fontSize, weight: css.fontWeight, lineHeight: css.lineHeight, color: css.color };
+  });
+  const icons = bar.locator("svg:visible");
+  await expect(icons).toHaveCount(dismissible ? 3 : 2);
+  const glyph = (el: Locator) => el.evaluate((svg, { x, y }) => {
+    const path = svg.querySelector("path")!;
+    const box = svg.getBoundingClientRect();
+    const matrix = path.getScreenCTM()!;
+    return {
+      path: path.getAttribute("d"), ink: getComputedStyle(path).fill,
+      x: box.x - x, y: box.y - y, width: box.width, height: box.height,
+      transform: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e - x, matrix.f - y],
+    };
+  }, origin);
+  const textBox = (await sentenceEl.boundingBox())!;
+  const label = await labelBounds(bar.getByRole("button", { name: "Details" }));
+  return {
+    ...layout, status: await glyph(icons.first()), chevron: await glyph(icons.nth(1)),
+    dismiss: dismissible ? await glyph(icons.nth(2)) : null,
+    sentence: await font(sentenceEl), details: await font(bar.getByText("Details", { exact: true })),
+    textBox: [textBox.x - origin.x, textBox.y - origin.y, textBox.width, textBox.height],
+    labelBox: [label.left - origin.x, label.top - origin.y, label.right - label.left, label.bottom - label.top],
+    height: origin.height,
+  };
+}
+
+/** C4.2, C7.4 and C9.2. Compare the rendered React and native bars in the same host theme. */
+export async function assertErrorParity(bars: Locator[], sentence: string, {
+  expanded, dismissible, foreground,
+}: { expanded: boolean; dismissible: boolean; foreground: string }) {
+  const [react, native] = await Promise.all(bars.map(bar => appearance(bar, sentence, dismissible)));
+  expect(native).toEqual(react);
+  expect(react.sentence).toMatchObject({ size: "14px", lineHeight: "20px", color: foreground });
+  expect(react.status).toMatchObject({ width: 20, height: 20 });
+  if (dismissible) {
+    expect(react.dismiss!.y).toBe(react.status.y);
+    expect(react.dismiss!.x).toBeGreaterThan(react.chevron.x + react.chevron.width);
+  }
+  expect(react.chevron.transform.slice(0, 4)).toEqual(expanded ? [0, -1, 1, 0] : [0, 1, -1, 0]);
+}
+
+export async function assertExplanationLayout(bar: Locator, sentence: string, explanation: string) {
+  const prose = bar.getByText(explanation, { exact: true });
+  const rect = await box(prose);
+  expect(rect.x).toBe((await box(bar.getByText(sentence, { exact: true }))).x);
+  await expect(prose).toHaveCSS("font-size", "14px");
+  const code = bar.locator("code");
+  const gap = await bar.evaluate(el => parseFloat(getComputedStyle(el).getPropertyValue("--spacingVerticalXS")));
+  expect(Math.abs((await box(code)).y - rect.y - rect.height - gap)).toBeLessThanOrEqual(1);
+}
+
+export async function assertWrappedError(bar: Locator, sentence: string) {
+  await expect.poll(() => bar.getByText(sentence, { exact: true }).evaluate(el =>
+    el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).toBeGreaterThan(1);
+  expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 }

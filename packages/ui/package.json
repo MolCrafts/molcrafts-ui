@@ -10,7 +10,7 @@
     "CHANGELOG.md"
   ],
   "name": "@molcrafts/ui",
-  "description": "Embedded preview and Fluent shadow-root host for scientific viewers",
+  "description": "Embedded preview, Fluent shadow-root host and error bars for scientific viewers",
   "exports": {
     "./preview": {
       "types": "./dist/preview/mount.d.ts",
@@ -19,6 +19,14 @@
     "./shadow": {
       "types": "./dist/shadow/index.d.ts",
       "import": "./dist/shadow/index.js"
+    },
+    "./react-error": {
+      "types": "./dist/error/react.d.ts",
+      "import": "./dist/error/react.js"
+    },
+    "./native-error": {
+      "types": "./dist/error/native.d.ts",
+      "import": "./dist/error/native.js"
     }
   },
   "sideEffects": [
@@ -26,13 +34,14 @@
   ],
   "dependencies": {
     "@griffel/shadow-dom": "0.2.19",
-    "tabster": "8.8.1"
+    "tabster": "8.8.1",
+    "@fluentui/web-components": "3.2.5"
   },
   "peerDependencies": {
     "@fluentui/react-components": "^9.75.3",
     "@fluentui/react-icons": "^2.0.347",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
     "@rslib/core": "1.0.3",
@@ -43,7 +52,8 @@
     "typescript": "5.9.3",
     "@rsbuild/plugin-react": "2.1.1",
     "@fluentui/react-components": "9.75.3",
-    "@fluentui/react-icons": "2.0.347"
+    "@fluentui/react-icons": "2.0.347",
+    "@fluentui/svg-icons": "1.1.344"
   },
   "scripts": {
     "build": "rslib build",
@@ -62,5 +72,19 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
+  },
+  "peerDependenciesMeta": {
+    "@fluentui/react-components": {
+      "optional": true
+    },
+    "@fluentui/react-icons": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   }
 }

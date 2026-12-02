@@ -30,7 +30,8 @@
   "dependencies": {
     "@fluentui/web-components": "3.2.5",
     "@molcrafts/ui-vega": "workspace:*",
-    "vega-lite": "6.5.0"
+    "vega-lite": "6.5.0",
+    "@molcrafts/ui": "workspace:*"
   },
   "peerDependencies": {
     "@fluentui/react-components": "^9.75.3",

@@ -1,5 +1,5 @@
 The preview and shadow host integrate Microsoft Fluent UI, Griffel and Tabster.
-The host supplies React and the Fluent peers.
+The host supplies React and the Fluent peers for the React entries. The native error entry includes Diamond Dismiss, Chevron Right and Dismiss artwork from Microsoft Fluent System Icons.
 
 MIT License
 
