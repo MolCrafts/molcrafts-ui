@@ -4,7 +4,7 @@ The four publishable MIT packages share version `0.2.0-alpha.0` and the Changese
 
 | Package | Distributed surface |
 | --- | --- |
-| `@molcrafts/ui` | `./preview`, `./shadow` |
+| `@molcrafts/ui` | `./preview`, `./shadow`, `./react-error`, `./native-error` |
 | `@molcrafts/ui-vega` | Root viewer, `./view`, `./preset` |
 | `@molcrafts/ui-vega-lite` | Root compiler and viewer, `./element`, `./browser.js` with its sibling chunks |
 | `@molcrafts/ui-conformance` | Root Node API and the `molcrafts-ui-conformance` executable |

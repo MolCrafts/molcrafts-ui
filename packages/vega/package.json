@@ -28,6 +28,7 @@
   },
   "sideEffects": false,
   "dependencies": {
+    "@molcrafts/ui": "workspace:*",
     "vega": "6.4.0"
   },
   "peerDependencies": {

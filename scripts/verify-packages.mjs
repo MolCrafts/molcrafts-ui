@@ -12,7 +12,7 @@ import { retiredModule } from "../packages/conformance/src/rules.mjs";
 
 const esm = path => ({ types: `./dist/${path}.d.ts`, import: `./dist/${path}.js` });
 const surface = {
-  "@molcrafts/ui": { "./preview": esm("preview/mount"), "./shadow": esm("shadow/index") },
+  "@molcrafts/ui": { "./preview": esm("preview/mount"), "./shadow": esm("shadow/index"), "./react-error": esm("error/react"), "./native-error": esm("error/native") },
   "@molcrafts/ui-vega": { ".": esm("index"), "./preset": esm("scienceplots"), "./view": esm("render") },
   "@molcrafts/ui-vega-lite": { ".": esm("index"), "./element": esm("element"), "./browser.js": "./dist/browser/browser.js" },
   "@molcrafts/ui-conformance": { ".": "./src/index.mjs" },
@@ -53,6 +53,10 @@ export async function verifyPackages(updateSizeBudget = false) {
     });
     for (const file of Object.keys(result.metafile.inputs)) {
       reachable.add(resolve(file));
+      if (key === "@molcrafts/ui/react-error") {
+        assert.doesNotMatch(file, /\/(?:dist\/(?:preview|shadow|error\/native)|@fluentui\/web-components\/)/,
+          "The React error entry must load independently of preview, shadow and native hosts");
+      }
       const installed = file.split("/node_modules/").at(-1);
       if (installed !== file) {
         const name = installed.split("/").slice(0, installed.startsWith("@") ? 2 : 1).join("/");
@@ -60,6 +64,11 @@ export async function verifyPackages(updateSizeBudget = false) {
       }
       if (!key.startsWith("@molcrafts/ui-vega-lite")) assert.doesNotMatch(installed, /^vega-lite\//);
       if (!key.startsWith("@molcrafts/ui-vega") || key.endsWith("/preset")) assert.doesNotMatch(installed, /^vega\//);
+    }
+    if (key === "@molcrafts/ui/native-error") {
+      for (const output of Object.values(result.metafile.outputs)) {
+        assert.deepEqual(output.imports, [], "Native error hosts require a self-contained browser bundle without React peers");
+      }
     }
     assert.ok(result.outputFiles[0].contents.length > 0, `Empty entry after bundling: ${key}`);
     return gzipSync(result.outputFiles[0].contents, { level: 9 }).length;
@@ -118,7 +127,7 @@ export async function verifyPackages(updateSizeBudget = false) {
         const local = relative(packed, path);
         if (/^(LICENSE|README.md|NOTICE.md|THIRD_PARTY_NOTICES.md|CHANGELOG.md|package.json)$/.test(local)) continue;
         assert.match(local, name === "@molcrafts/ui-conformance" ? /^src\/.+\.mjs$/ : /^dist\/.+\.(js|d\.ts)$/);
-        if (name === "@molcrafts/ui") assert.match(local, /^dist\/(preview|shadow)\//);
+        if (name === "@molcrafts/ui") assert.match(local, /^dist\/(error|preview|shadow)\//);
         packedFiles.push(path);
         if (local.endsWith(".d.ts")) {
           const types = ts.preProcessFile(await readFile(path, "utf8"), true);

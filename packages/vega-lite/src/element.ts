@@ -1,3 +1,4 @@
+import { createNativeErrorBar } from "@molcrafts/ui/native-error";
 import { knownPreset, prepareChartSpec } from "@molcrafts/ui-vega/preset";
 import { mountVegaSvg, type MountedVegaView } from "@molcrafts/ui-vega/view";
 import type { TopLevelSpec } from "vega-lite";
@@ -38,52 +39,17 @@ function installElementStyles(): void {
   color: inherit;
   font: inherit;
 }
+:where(molcrafts-chart[data-state="error"]) {
+  height: auto;
+  aspect-ratio: auto;
+}
+:where(molcrafts-chart[data-state="error"]) > :where(.molcrafts-chart__status) {
+  position: relative;
+  max-height: 100%;
+}
 :where(.molcrafts-chart__status) h2 {
   font-size: var(--fontSizeBase300);
   font-weight: var(--fontWeightSemibold);
-}
-.molcrafts-chart__status fluent-message-bar {
-  grid-template: "body actions dismiss" auto / minmax(0, 1fr) auto auto;
-  padding-block: var(--spacingVerticalXS);
-}
-.molcrafts-chart__error {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: var(--spacingHorizontalS);
-  align-items: first baseline;
-  overflow-wrap: anywhere;
-}
-.molcrafts-chart__error > svg {
-  grid-area: 1 / 1;
-  align-self: start;
-  height: var(--lineHeightBase500);
-  color: var(--colorStatusDangerForeground1);
-}
-.molcrafts-chart__error > span { grid-area: 1 / 2; }
-.molcrafts-chart__error fluent-accordion,
-.molcrafts-chart__error fluent-accordion-item { display: contents; }
-.molcrafts-chart__error fluent-accordion-item::part(heading) {
-  grid-area: 1 / 3;
-  height: auto;
-  padding-inline: 0;
-}
-.molcrafts-chart__error fluent-accordion-item::part(button) {
-  height: auto;
-  min-height: var(--lineHeightBase500);
-}
-.molcrafts-chart__error fluent-accordion-item::part(content) {
-  grid-area: 2 / 2 / auto / -1;
-  min-width: 0;
-  margin: var(--spacingVerticalXS) 0 0;
-  max-height: calc(8 * var(--lineHeightBase200));
-  overflow-y: auto;
-  user-select: text;
-}
-.molcrafts-chart__status code {
-  display: block;
-  font: var(--fontWeightRegular) var(--fontSizeBase200) / var(--lineHeightBase200) var(--fontFamilyMonospace);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 `;
   document.head.appendChild(style);
@@ -222,37 +188,7 @@ export function defineMolcraftsChart(): void {
         this.status.append(heading, open);
       }
       if (state === "error") {
-        const bar = document.createElement("fluent-message-bar");
-        const sentence = `Could not display ${this.getAttribute("aria-label")}.`;
-        this.status.append(bar);
-        void Promise.all([
-          import("@fluentui/web-components/message-bar/define.js"),
-          import("@fluentui/web-components/accordion/define.js"),
-          import("@fluentui/web-components/accordion-item/define.js"),
-        ]).then(() => {
-          bar.setAttribute("intent", "error");
-          bar.setAttribute("layout", "multiline");
-          bar.setAttribute("role", "alert");
-          // Fluent System Icons, Diamond Dismiss 20 Filled (the React MessageBar error icon).
-          const layout = document.createElement("div");
-          layout.className = "molcrafts-chart__error";
-          layout.innerHTML = '<svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path d="M7.88 1.88a3 3 0 0 1 4.24 0l6 6a3 3 0 0 1 0 4.24l-6 6a3 3 0 0 1-4.24 0l-6-6a3 3 0 0 1 0-4.24zM13.1 6.9a.5.5 0 0 0-.7 0L10 9.3 7.6 6.9a.5.5 0 0 0-.7.7L9.3 10l-2.4 2.4a.5.5 0 0 0 .7.7l2.4-2.4 2.4 2.4a.5.5 0 0 0 .7-.7L10.7 10l2.4-2.4a.5.5 0 0 0 0-.7"/></svg>';
-          const accordion = document.createElement("fluent-accordion");
-          const item = document.createElement("fluent-accordion-item");
-          item.setAttribute("size", "small");
-          item.setAttribute("marker-position", "end");
-          const summary = document.createElement("span");
-          summary.textContent = sentence;
-          const title = document.createElement("span");
-          title.slot = "heading";
-          title.textContent = "Details";
-          const diagnostic = document.createElement("code");
-          diagnostic.textContent = message.split(/\r?\n/).filter(line => line.trim()).join("\n");
-          item.append(title, diagnostic);
-          accordion.append(item);
-          layout.append(summary, accordion);
-          bar.append(layout);
-        });
+        this.status.append(createNativeErrorBar({ sentence: `Could not display ${this.getAttribute("aria-label")}.`, detail: message }));
       }
       this.status.hidden = state === "ready";
       this.surface.hidden = state !== "ready";

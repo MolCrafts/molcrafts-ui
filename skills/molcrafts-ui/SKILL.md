@@ -5,7 +5,7 @@ description: Develop and verify MolCrafts scientific rendering and Fluent host i
 
 # MolCrafts UI
 
-Read the [repository rules](../../AGENTS.md), [MolCrafts choices within Fluent UI](../../docs/design-constitution.md) and [public boundary](../../docs/fluent-ui-refactor-spec.md). Choose the preview, shadow, Vega, Vega-Lite or conformance entry from the [package table](../../README.md). Product controls come directly from Fluent.
+Read the [repository rules](../../AGENTS.md), [MolCrafts choices within Fluent UI](../../docs/design-constitution.md) and [public boundary](../../docs/fluent-ui-refactor-spec.md). Choose the preview, shadow, React or native error, Vega, Vega-Lite or conformance entry from the [package table](../../README.md). Product controls come directly from Fluent.
 
 Read the package types and README and open its integration example with `pnpm storybook`. Verify both themes and the keyboard, overlay, scientific encoding and export contracts the change touches. Use one story file or iframe per visual critique. A full sidebar pass requires an explicit request.
 

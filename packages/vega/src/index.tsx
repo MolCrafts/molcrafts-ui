@@ -1,6 +1,6 @@
 "use client";
 
-import { ErrorBar } from "./error-bar";
+import { ErrorBar } from "@molcrafts/ui/react-error";
 import {
   useEffect, useId, useImperativeHandle, useRef, useState,
   type ComponentProps, type ReactNode, type Ref,

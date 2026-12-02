@@ -93,6 +93,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@fluentui/web-components':
+        specifier: 3.2.5
+        version: 3.2.5(@microsoft/fast-element@3.1.4)(@microsoft/focusgroup-polyfill@1.6.0)
       '@griffel/shadow-dom':
         specifier: 0.2.19
         version: 0.2.19
@@ -106,6 +109,9 @@ importers:
       '@fluentui/react-icons':
         specifier: 2.0.347
         version: 2.0.347(react@19.2.8)
+      '@fluentui/svg-icons':
+        specifier: 1.1.344
+        version: 1.1.344
       '@rsbuild/plugin-react':
         specifier: 2.1.1
         version: 2.1.1(@rsbuild/core@2.2.12)(@rspack/core@2.2.8(@swc/helpers@0.5.23))
@@ -130,6 +136,9 @@ importers:
 
   packages/vega:
     dependencies:
+      '@molcrafts/ui':
+        specifier: workspace:*
+        version: link:../ui
       react-dom:
         specifier: ^19.0.0
         version: 19.2.8(react@19.2.8)
@@ -161,6 +170,9 @@ importers:
       '@fluentui/web-components':
         specifier: 3.2.5
         version: 3.2.5(@microsoft/fast-element@3.1.4)(@microsoft/focusgroup-polyfill@1.6.0)
+      '@molcrafts/ui':
+        specifier: workspace:*
+        version: link:../ui
       '@molcrafts/ui-vega':
         specifier: workspace:*
         version: link:../vega
@@ -1233,6 +1245,9 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
+
+  '@fluentui/svg-icons@1.1.344':
+    resolution: {integrity: sha512-rasjaq4hBXzRS25pSY9gaqwY7NdvZJCz7G/rtpwF6mCmg2R+9TnySLhHbR+sOpkMP/IDDG28XvxRcNEQ/lJYoQ==}
 
   '@fluentui/tokens@1.0.0-alpha.25':
     resolution: {integrity: sha512-4CiBaJELy/aJV0Gjkw9kZwd4fmUnm5jyvYrTbngHmT31vCMcSZ9gcm1yzJUc5/QtIZ4rEXctXJ4cXE+EQxQxZw==}
@@ -4985,6 +5000,8 @@ snapshots:
       react-dom: 19.2.8(react@19.2.8)
     optionalDependencies:
       '@types/react': 19.2.18
+
+  '@fluentui/svg-icons@1.1.344': {}
 
   '@fluentui/tokens@1.0.0-alpha.25':
     dependencies:

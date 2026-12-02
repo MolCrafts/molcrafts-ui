@@ -35,6 +35,16 @@ for (const theme of ["light", "dark"]) {
         const bounds = (await alert.boundingBox())!;
         expect(bounds.x).toBeGreaterThanOrEqual(0);
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+      } else if (/^hosts-(?:native|react)-error--dismissible$/.test(id)) {
+        const bar = canvas.getByRole("alert");
+        const header = bar.getByRole("button", { name: "Details" });
+        await header.press("Enter");
+        await expect(header).toBeFocused();
+        await expect(bar.getByText("A column is missing from the file.")).toBeVisible();
+        await expect(bar.locator("code")).toHaveCount(0);
+        expect(await accessibilityViolations(page)).toEqual([]);
+        await bar.getByLabel("Dismiss", { exact: true }).press("Space");
+        await expect(bar).toHaveCount(0);
       } else if (id.startsWith("hosts-shadow-root")) {
         const units = canvas.getByRole("button", { name: /Units/ });
         await units.focus();

@@ -4,7 +4,7 @@
  * mount; composed from Fluent controls.
  */
 
-import { ErrorBar } from "./error-bar";
+import { ErrorBar } from "../error/react";
 import {
   Body1Strong,
   Caption1,

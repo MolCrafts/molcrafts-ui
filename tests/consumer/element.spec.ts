@@ -1,4 +1,4 @@
-import { assertErrorDisclosure } from "../chart-error";
+import { assertErrorDisclosure, assertWrappedError } from "../chart-error";
 import { nativeButton } from "./native-button";
 import { expect, test } from "@playwright/test";
 
@@ -12,9 +12,7 @@ test("C7.3 C7.4 C9.1 C9.3 native figure follows its host size and replaces inval
   const details = alert.getByRole("button", { name: "Details" });
   await details.press("Enter");
   await chart.evaluate(el => { el.style.width = "200px"; });
-  const sentence = alert.getByText("Could not display Bond lengths.", { exact: true });
-  await expect.poll(() => sentence.evaluate(el => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).toBeGreaterThan(1);
-  expect(await alert.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await assertWrappedError(alert, "Could not display Bond lengths.");
   await expect(details).toBeFocused();
   await expect(details).toHaveAttribute("aria-expanded", "true");
   await details.press("Space");
