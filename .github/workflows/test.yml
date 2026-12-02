@@ -1,18 +1,5 @@
 name: test
 
-# What a laptop does not run. The local hooks (profile `node`) already run
-# `pnpm typecheck` at pre-commit and `pnpm verify:packages` at pre-push, so
-# this workflow repeats neither. One job builds the packages once, then:
-#
-#   - the generated sources, registry and catalog are committed;
-#   - the chart bundle boundaries and chart tests;
-#   - the changeset status and the release rehearsal (artifacts);
-#   - the Playwright suites (native components, consumer fixture,
-#     Storybook), reported in the summary and, upstream, submitted to the
-#     MolCrafts CI dashboard as the `tests` record. Only a push to master
-#     becomes project history.
-#
-# `test / context` decides who runs.
 on:
   push:
     branches: ["**"]
@@ -64,13 +51,9 @@ jobs:
       - uses: MolCrafts/molcrafts-ci/actions/setup-python@3cc26f4ff1b8b6d09365d677c4a05cc8cbb70a76
       - run: pnpm install --frozen-lockfile
       # The one package build; every later step reads these dist/ trees.
-      - run: pnpm build:packages
-      - name: Generated tokens and native sources are committed
-        run: git diff --exit-code -- packages/tokens/src packages/web-components/src packages/web-components/custom-elements.json docs/token-catalog.md packages/*/THIRD_PARTY_NOTICES.md
-      - run: pnpm build:registry
-      - run: pnpm build:catalog
-      - name: Registry and component catalog are committed
-        run: git diff --exit-code -- public/r docs/component-catalog.md
+      - run: pnpm typecheck
+      - name: Verify generated license notices
+        run: git diff --exit-code -- packages/*/THIRD_PARTY_NOTICES.md
       - run: pnpm verify:chart-boundaries
       - run: pnpm test:charts
       - run: pnpm test:ui
@@ -78,24 +61,10 @@ jobs:
       - run: pnpm verify:release
       - uses: actions/upload-artifact@v4
         with:
-          name: packages
-          path: |
-            packages/tokens/dist
-            packages/ui/dist
-            packages/web-components/dist
-            packages/vega/dist
-            packages/vega-lite/dist
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
           name: release-rehearsal
-          path: release-artifacts
+          path: release-artifacts/packages
           retention-days: 7
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Native components
-        env:
-          PLAYWRIGHT_JUNIT_OUTPUT_NAME: ${{ env.JUNIT }}/web-components.xml
-        run: pnpm test:web-components --reporter=list,junit
       # The fixture alone: `pnpm build:consumer` would rebuild ui and charts.
       - run: pnpm --filter @molcrafts/consumer-fixture build
       - name: Consumer fixture
@@ -112,7 +81,7 @@ jobs:
       # tests record is worth keeping. The suites already decided the verdict.
       - name: Merge suite reports
         if: ${{ !cancelled() }}
-        run: node scripts/merge-junit.mjs .ci-out/junit.xml "$JUNIT/web-components.xml" "$JUNIT/consumer.xml" "$JUNIT/storybook.xml"
+        run: node scripts/merge-junit.mjs .ci-out/junit.xml "$JUNIT/consumer.xml" "$JUNIT/storybook.xml"
       - name: Report
         if: ${{ !cancelled() }}
         uses: MolCrafts/molcrafts-ci/actions/report@3cc26f4ff1b8b6d09365d677c4a05cc8cbb70a76

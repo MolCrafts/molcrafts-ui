@@ -1,0 +1,12 @@
+{
+  "@molcrafts/ui/preview": 8868,
+  "@molcrafts/ui/shadow": 5161,
+  "@molcrafts/ui-vega": 196551,
+  "@molcrafts/ui-vega/preset": 2306,
+  "@molcrafts/ui-vega/view": 185018,
+  "@molcrafts/ui-vega-lite": 281195,
+  "@molcrafts/ui-vega-lite/element": 299835,
+  "@molcrafts/ui-vega-lite/browser.js": 295996,
+  "@molcrafts/ui-conformance": 138517,
+  "molcrafts-ui-conformance": 138762
+}

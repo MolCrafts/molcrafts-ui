@@ -1,26 +1,91 @@
+import { assertErrorDisclosure } from "../chart-error";
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { capture } from "../evidence";
+import { svgMarkContrast } from "../contrast";
+import { accessibilityViolations } from "../consumer/axe";
 
-test("every public-package story renders and completes its interaction play", async ({ page, request }) => {
-  test.setTimeout(120_000);
-  const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
-  const index = await (await request.get("/index.json")).json();
-  const stories = Object.values(index.entries).filter((entry: any) => entry.type === "story") as { id: string }[];
-  expect(stories.length).toBeGreaterThan(0);
-  for (const story of stories) {
-    await page.goto(`/iframe.html?id=${story.id}&viewMode=story`);
-    await page.waitForFunction(() => {
-      const phase = (window as any).__STORYBOOK_PREVIEW__?.currentRender?.phase;
-      return ["completed", "finished", "errored"].includes(phase);
+type Entry = { id: string; type: string };
+const index = JSON.parse(readFileSync(new URL("../../storybook-static/index.json", import.meta.url), "utf8"));
+const examples = (Object.values(index.entries) as Entry[]).filter(entry => entry.type === "story");
+if (!examples.length) throw new Error("The built Storybook has no integration stories");
+
+for (const theme of ["light", "dark"]) {
+  for (const { id } of examples) {
+    test(`C2.1, C5.5, C7.3, C7.4, C8.1, C9.3 – ${id} in ${theme}`, async ({ page }, info) => {
+      const errors: string[] = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.setViewportSize(theme === "dark" ? { width: 2560, height: 1291 } : { width: 1440, height: 900 });
+      await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=theme:${theme}`);
+      const canvas = page.locator(`#storybook-root [data-color-mode="${theme}"]`);
+      await expect(canvas).toBeVisible();
+      if (/--error-(state|details)$/.test(id)) {
+        const sentence = id.startsWith("hosts-") ? "Could not open measurements.csv." :
+          id.startsWith("charts-chart-element") ? "Could not display Catalyst yield." :
+          id.startsWith("charts-vegaliteview") ? "Could not display Trend measurements." :
+          "Could not display Absorbance versus concentration.";
+        const alert = canvas.getByRole("alert");
+        const inspect = () => assertErrorDisclosure(alert, sentence, /absorbance_[a-f0-9]{128}/, { initiallyOpen: id.endsWith("--error-details") });
+        await inspect();
+        expect(await accessibilityViolations(page)).toEqual([]);
+        await capture(page, info, `${id}-${theme}`);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.reload();
+        await inspect();
+        const bounds = (await alert.boundingBox())!;
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+      } else if (id.startsWith("hosts-shadow-root")) {
+        const units = canvas.getByRole("button", { name: /Units/ });
+        await units.focus();
+        await page.keyboard.press("Enter");
+        await page.getByRole("menuitem", { name: "Nanometers" }).click();
+        await expect(units).toHaveAccessibleName("Units (nm)");
+        const details = canvas.getByRole("button", { name: "Figure details" });
+        await details.click();
+        await expect(canvas.getByRole("dialog")).toContainText("displayed in nm");
+        expect(await accessibilityViolations(page)).toEqual([]);
+        await capture(page, info, `${id}-dialog-${theme}`);
+        await canvas.getByRole("button", { name: "Close" }).click();
+        await expect(details).toBeFocused();
+        await expect(canvas.getByRole("dialog")).toHaveCount(0);
+        await expect(units).toBeVisible();
+      } else if (id.startsWith("hosts-embedded-preview")) {
+        const mark = canvas.getByRole("img", { name: "MolPlot" });
+        await mark.focus();
+        await expect(canvas.getByRole("tooltip")).toHaveText("MolPlot");
+        expect(await mark.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+        await canvas.getByRole("button", { name: "Data table" }).click();
+        const value = canvas.getByRole("cell", { name: "1.09" });
+        await expect(value).toBeVisible();
+        await expect(canvas.getByRole("columnheader", { name: "Length (Å)" })).toBeVisible();
+      } else if (id.startsWith("conformance-")) {
+        await expect(canvas).toHaveText("Storybook has 0 conformance findings.");
+      } else if (/--(empty|no-match)$/.test(id)) {
+        await expect(canvas.getByRole("heading")).toHaveText(id.endsWith("--empty") ? "No measurements" : "No measurements match the Overnight filter.");
+        await expect(canvas.getByRole("heading").locator("..").locator("p")).toHaveCount(0);
+        await expect(canvas.getByRole("status")).toHaveCount(0);
+      } else if (id.endsWith("--loading")) {
+        await expect(canvas.getByRole("status")).toBeVisible();
+      } else {
+        const figure = canvas.getByRole("figure");
+        if (id.startsWith("charts-chart-element")) await expect(figure).toHaveAccessibleName("Catalyst yield");
+        await expect(figure).toBeVisible();
+        await expect(figure.locator("svg, canvas").first()).toBeVisible();
+        if (id.endsWith("--outlined-series")) {
+          const points = figure.locator(".mark-symbol.role-mark path");
+          await expect(points).toHaveCount(7);
+          expect(await points.evaluateAll(marks => new Set(marks.map(mark => getComputedStyle(mark).fill)).size)).toBe(7);
+        }
+        if (!id.endsWith("--canvas")) expect(await svgMarkContrast(figure), id).toBeGreaterThanOrEqual(3);
+      }
+      expect(await accessibilityViolations(page)).toEqual([]);
+      await capture(page, info, `${id}-${theme}${id.includes("--error-") ? "-390" : ""}`);
+      if (/--(empty|no-match)$/.test(id) || id === "charts-vegaview--error-state") {
+        await canvas.getByRole("button", { name: /Load sample series|Clear filter/ }).click();
+        await expect(canvas.getByRole("figure")).toHaveAttribute("data-chart-state", "ready");
+      }
+      expect(errors).toEqual([]);
     });
-    expect(await page.evaluate(() => (window as any).__STORYBOOK_PREVIEW__.currentRender.phase), story.id).not.toBe("errored");
-    expect(await page.locator("#storybook-root").innerHTML(), story.id).not.toBe("");
-    expect(errors, story.id).toEqual([]);
   }
-});
-
-test("Autodocs still discovers the built public Button API", async ({ page }) => {
-  await page.goto("/iframe.html?id=ui-button--docs&viewMode=docs");
-  await expect(page.getByRole("heading", { name: "Button", exact: true }).first()).toBeVisible();
-  await expect(page.getByText("variant", { exact: true }).first()).toBeVisible();
-});
+}

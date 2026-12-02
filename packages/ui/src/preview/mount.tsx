@@ -2,111 +2,117 @@
  * Mount the preview header and notice from code that is not React: the
  * `<molplot-chart>` element and the sketch board.
  *
- * Each mounts into a shadow root that holds `@molcrafts/ui/styles.css`, so a
- * docs page around a chart keeps its own styles and the header keeps the
- * MolCrafts ones. Tooltips and menus portal inside the same root.
+ * Each mounts into a shadow root of the supplied host, so a docs page around
+ * a chart keeps its own styles and the header keeps the Fluent ones.
+ * Tooltips and menus open inside the same root. Nothing is loaded from the
+ * caller: the mount brings its styles.
  */
 
-import type { ThemeMode } from "@molcrafts/ui-tokens";
+import { light, dark } from "./brand";
+import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { PreviewHeader, PreviewNotice } from "../components/blocks/preview-header";
-import type { PreviewHeaderOptions, PreviewState } from "../lib/preview";
-import { ThemeScope } from "../theme/theme-scope";
+import type { PreviewHeaderOptions, PreviewState } from "./contract";
+import { FluentShadowRoot } from "../shadow";
+import { PreviewHeader, PreviewNotice } from "./header";
 
-// The contract travels with the mount, so a consumer of this subpath never
-// loads the full component index.
-export {
-  parsePreviewMode,
-  previewActions,
-  previewFileName,
-  PREVIEW_GROUPS,
-  PREVIEW_ICONS,
-  PREVIEW_MODES,
-  type PreviewAction,
-  type PreviewButtonAction,
-  type PreviewGroup,
-  type PreviewHeaderOptions,
-  type PreviewIconName,
-  type PreviewMenuAction,
-  type PreviewMenuItem,
-  type PreviewMode,
-  type PreviewState,
-  type PreviewToggleAction,
-} from "../lib/preview";
+export { previewFileName, type PreviewAction, type PreviewState } from "./contract";
 
-export interface PreviewMountOptions {
-  /** The text of `@molcrafts/ui/styles.css` (import it with `?raw`). */
-  stylesheet: string;
-  /** Omit to follow the surrounding `.dark` class. */
-  theme?: ThemeMode;
+export type PreviewTheme = "light" | "dark";
+
+interface PreviewMountOptions {
+  /** The host's color mode. Omit to follow the system preference. */
+  theme?: PreviewTheme;
 }
 
-export interface MountedPreviewHeader {
-  /** Replace title, meta, state or actions. The mode is fixed at mount. */
+interface Mounted {
+  /** Set the color mode; `undefined` returns to the system preference. */
+  setTheme(theme: PreviewTheme | undefined): void;
+  /** Unmount and remove everything the mount added to the host. */
+  destroy(): void;
+}
+
+export interface MountedPreviewHeader extends Mounted {
+  /** Update the product name or mark URL, title, reading or actions. The mode is fixed at mount. */
   update(next: Partial<Omit<PreviewHeaderOptions, "mode">>): void;
-  destroy(): void;
 }
 
-export interface MountedPreviewNotice {
+export interface MountedPreviewNotice extends Mounted {
   update(state: PreviewState): void;
-  destroy(): void;
 }
 
-function shadowContainer(host: HTMLElement, mount: PreviewMountOptions): HTMLElement {
+function mountInShadow(host: HTMLElement, mount: PreviewMountOptions, view: () => ReactNode): Mounted & { render(): void } {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView ?? window;
   const shadow = host.shadowRoot ?? host.attachShadow({ mode: "open" });
   shadow.replaceChildren();
-  const style = host.ownerDocument.createElement("style");
-  style.textContent = `${mount.stylesheet}\n:host { display: block; }`;
-  const container = host.ownerDocument.createElement("div");
-  shadow.append(style, container);
-  return container;
-}
-
-function themeOf(host: HTMLElement, mount: PreviewMountOptions): ThemeMode {
-  return mount.theme ?? (host.closest(".dark") ? "dark" : "light");
-}
-
-export function mountPreviewHeader(
-  host: HTMLElement,
-  options: PreviewHeaderOptions,
-  mount: PreviewMountOptions,
-): MountedPreviewHeader {
-  const root = createRoot(shadowContainer(host, mount));
-  let current = options;
-  const render = () =>
+  const hostSheet = new win.CSSStyleSheet();
+  // The `hidden` attribute must keep hiding the host.
+  hostSheet.replaceSync(":host(:not([hidden])) { display: block; }");
+  shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, hostSheet];
+  const container = doc.createElement("div");
+  shadow.append(container);
+  const root = createRoot(container);
+  const system = win.matchMedia("(prefers-color-scheme: dark)");
+  let chosen = mount.theme;
+  const render = () => {
+    const isDark = chosen === undefined ? system.matches : chosen === "dark";
+    container.style.colorScheme = isDark ? "dark" : "light";
     root.render(
-      <ThemeScope theme={themeOf(host, mount)}>
-        <PreviewHeader {...current} />
-      </ThemeScope>,
+      <FluentShadowRoot root={shadow} theme={isDark ? dark : light}>
+        {view()}
+      </FluentShadowRoot>,
     );
-  render();
+  };
+  system.addEventListener("change", render);
   return {
-    update(next) {
-      current = { ...current, ...next };
+    render,
+    setTheme(theme) {
+      chosen = theme;
       render();
     },
     destroy() {
+      system.removeEventListener("change", render);
       root.unmount();
+      shadow.replaceChildren();
+      shadow.adoptedStyleSheets = shadow.adoptedStyleSheets.filter((sheet) => sheet !== hostSheet);
     },
+  };
+}
+
+export function mountPreviewHeader(host: HTMLElement, options: PreviewHeaderOptions, mount: PreviewMountOptions = {}): MountedPreviewHeader {
+  let current = options;
+  const mounted = mountInShadow(host, mount, () => <PreviewHeader {...current} />);
+  mounted.render();
+  return {
+    update(next) {
+      current = { ...current, ...next };
+      mounted.render();
+    },
+    setTheme: mounted.setTheme,
+    destroy: mounted.destroy,
   };
 }
 
 /** A centered notice for loading, empty and error states. `host` fills the canvas and is positioned. */
-export function mountPreviewNotice(host: HTMLElement, state: PreviewState, mount: PreviewMountOptions): MountedPreviewNotice {
-  const root = createRoot(shadowContainer(host, mount));
-  const render = (next: PreviewState) => {
-    host.hidden = next.kind === "ready";
-    root.render(
-      <ThemeScope theme={themeOf(host, mount)} className="bg-transparent">
-        <PreviewNotice state={next} />
-      </ThemeScope>,
-    );
+export function mountPreviewNotice(host: HTMLElement, state: PreviewState, mount: PreviewMountOptions = {}): MountedPreviewNotice {
+  const initialHidden = host.getAttribute("hidden");
+  let current = state;
+  const mounted = mountInShadow(host, mount, () => <PreviewNotice state={current} />);
+  const render = () => {
+    host.hidden = current.kind === "ready";
+    mounted.render();
   };
-  render(state);
+  render();
   return {
-    update: render,
+    update(next) {
+      current = next;
+      render();
+    },
+    setTheme: mounted.setTheme,
     destroy() {
-      root.unmount();
+      mounted.destroy();
+      if (initialHidden === null) host.removeAttribute("hidden");
+      else host.setAttribute("hidden", initialHidden);
     },
   };
 }

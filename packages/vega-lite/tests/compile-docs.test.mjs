@@ -19,8 +19,8 @@ test("a docs g(r) figure compiles with its domain and stroke", () => {
       y: { field: "g", type: "quantitative", title: "g(r)", scale: { domain: [0, 3.2] } },
     },
   }, {
-    preset: "molplot", width: 640, height: 400, aspectRatio: 16 / 10,
-    interactive: true, mode: "light", hostFontPx: 13, ink: null,
+    preset: "molplot", width: 640, height: 400,
+    interactive: true, hostFontPx: 13,
   });
   const compiled = compile(spec).spec;
   const scales = compiled.scales ?? [];

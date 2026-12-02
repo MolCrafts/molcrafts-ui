@@ -1,0 +1,9 @@
+{
+  "host": "react",
+  "roots": [
+    "src"
+  ],
+  "libraries": {
+    "vega-lite": "Compile scientific specifications to Vega."
+  }
+}

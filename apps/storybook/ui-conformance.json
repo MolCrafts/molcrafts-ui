@@ -1,0 +1,11 @@
+{
+  "host": "react",
+  "includeStories": true,
+  "roots": [
+    "src",
+    ".storybook"
+  ],
+  "scientificColor": {
+    "src/charts/figures/acs.ts": "Scientific series palette for ACS figures."
+  }
+}

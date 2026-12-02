@@ -1,0 +1,10 @@
+{
+  "host": "react",
+  "roots": [
+    "src"
+  ],
+  "libraries": {
+    "@griffel/shadow-dom": "Render Fluent styles inside the embed shadow root."
+  },
+  "brand": "src/preview/brand.ts"
+}
