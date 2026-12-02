@@ -65,6 +65,7 @@ jobs:
           path: release-artifacts/packages
           retention-days: 7
       - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm verify:react18-tarball
       # The fixture alone: `pnpm build:consumer` would rebuild ui and charts.
       - run: pnpm --filter @molcrafts/consumer-fixture build
       - name: Consumer fixture

@@ -1,6 +1,6 @@
 # @molcrafts/ui
 
-Host integrations for scientific viewers. Install the React 19, ReactDOM and Fluent React peers when using the preview, shadow or React error entry. Import common controls and themes directly from Microsoft.
+Host integrations for scientific viewers. Use a matching React and React DOM 18 or 19 pair and the Fluent React peers for the preview, shadow and React error entries. Plug-ins can resolve React from their host. Import common controls and themes directly from Microsoft.
 
 ## Embedded preview
 
