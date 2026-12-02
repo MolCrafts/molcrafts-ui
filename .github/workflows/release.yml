@@ -88,7 +88,7 @@ jobs:
   npm:
     name: release / npm
     needs: [context, guard, build]
-    if: github.event_name == 'push' && needs.context.outputs.publish == 'true'
+    if: needs.context.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -126,7 +126,7 @@ jobs:
   github:
     name: release / github
     needs: [context, guard, npm]
-    if: github.event_name == 'push' && needs.context.outputs.publish == 'true'
+    if: needs.context.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
