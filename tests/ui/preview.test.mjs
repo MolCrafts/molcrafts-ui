@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parsePreviewMode, previewActions, previewFileName } from "../../packages/ui/dist/lib/preview.js";
+import { previewActions, previewFileName } from "../../packages/ui/dist/preview/contract.js";
 
 const run = () => {};
 const actions = [
@@ -14,12 +14,6 @@ const actions = [
 test("read-only drops actions that mutate and keeps group order", () => {
   assert.deepEqual(previewActions("readonly", actions).map((a) => a.id), ["fit", "zoom-in", "table", "export"]);
   assert.deepEqual(previewActions("edit", actions).map((a) => a.id), ["clear", "fit", "zoom-in", "table", "export"]);
-});
-
-test("the mode is explicit: absent is read-only, anything else throws", () => {
-  assert.equal(parsePreviewMode(null), "readonly");
-  assert.equal(parsePreviewMode(" edit "), "edit");
-  assert.throws(() => parsePreviewMode("view"), /Invalid preview mode "view"/);
 });
 
 test("download names carry the figure", () => {

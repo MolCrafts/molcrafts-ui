@@ -28,16 +28,7 @@ export const molplotPresets = ${JSON.stringify(presets, null, 2)} as const;
 }
 
 const write = process.argv.includes("--write");
-let presets;
-try {
-  presets = await loadPresets();
-} catch (error) {
-  if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
-    console.log("scienceplots preset check skipped: molplot/presets is not beside this repo");
-    process.exit(0);
-  }
-  throw error;
-}
+const presets = await loadPresets();
 const next = render(presets);
 if (write) {
   await writeFile(output, next);

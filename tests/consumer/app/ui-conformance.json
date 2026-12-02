@@ -1,0 +1,10 @@
+{
+  "host": "react",
+  "roots": [
+    "src"
+  ],
+  "plainCss": {
+    "src/document.css": "C3.7 document typography, colors and semantic element reset."
+  },
+  "brand": "src/brand.ts"
+}

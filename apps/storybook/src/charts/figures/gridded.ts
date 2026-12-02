@@ -1,24 +1,24 @@
-import type { ChartTheme, VegaSpec } from "@molcrafts/ui-vega";
-import { AXIS, LINE, figure, frame, legend, pt, ramp, round } from "./acs";
+import type { VegaSpec } from "@molcrafts/ui-vega";
+import { paperInk, AXIS, LINE, figure, frame, legend, pt, ramp, round } from "./acs";
 
 /** Matplotlib's contour demo surface on [-3, 3] × [-3, 3]. */
 const surface = (x: number, y: number) => (1 - x / 2 + x ** 5 + y ** 3) * Math.exp(-(x ** 2) - y ** 2);
 const EXTENT = [-3, 3];
 const linspace = (count: number) => Array.from({ length: count }, (_, i) => -3 + (6 * i) / (count - 1));
 
-function colorbar(theme: ChartTheme, title: string) {
-  return legend(theme, { fill: "color", title, orient: "right", gradientLength: pt(60), gradientThickness: pt(6) });
+function colorbar(title: string) {
+  return legend({ fill: "color", title, orient: "right", gradientLength: pt(60), gradientThickness: pt(6) });
 }
 
-function scales(theme: ChartTheme, domain: number[]): NonNullable<VegaSpec["scales"]> {
+function scales(domain: number[]): NonNullable<VegaSpec["scales"]> {
   return [
     { name: "x", type: "linear", domain: EXTENT, range: "width" },
     { name: "y", type: "linear", domain: EXTENT, range: "height" },
-    { name: "color", type: "linear", domain, range: ramp(theme) },
+    { name: "color", type: "linear", domain, range: ramp() },
   ];
 }
 
-export function imshow(theme: ChartTheme): VegaSpec {
+export function imshow(): VegaSpec {
   const size = 16;
   const step = 6 / size;
   const values = Array.from({ length: size * size }, (_, i) => {
@@ -28,9 +28,9 @@ export function imshow(theme: ChartTheme): VegaSpec {
   });
   return figure({
     data: [{ name: "pixels", values }],
-    scales: scales(theme, [-1, 1]),
-    axes: frame(theme, "x", "y", "x (nm)", "y (nm)"),
-    legends: [colorbar(theme, "Potential (eV)")],
+    scales: scales([-1, 1]),
+    axes: frame("x", "y", "x (nm)", "y (nm)"),
+    legends: [colorbar("Potential (eV)")],
     marks: [{ type: "rect", from: { data: "pixels" }, encode: { enter: {
       x: { scale: "x", field: "x" }, x2: { scale: "x", signal: `datum.x + ${step}` },
       y: { scale: "y", field: "y" }, y2: { scale: "y", signal: `datum.y + ${step}` },
@@ -40,7 +40,7 @@ export function imshow(theme: ChartTheme): VegaSpec {
 }
 
 /** Non-uniform cell edges, denser near the origin. */
-export function pcolormesh(theme: ChartTheme): VegaSpec {
+export function pcolormesh(): VegaSpec {
   const edges = [-3, -2, -1.4, -0.9, -0.5, -0.2, 0, 0.2, 0.5, 0.9, 1.4, 2, 3];
   const cells = edges.slice(0, -1).flatMap((x0, i) => edges.slice(0, -1).map((y0, j) => {
     const x1 = edges[i + 1];
@@ -49,13 +49,13 @@ export function pcolormesh(theme: ChartTheme): VegaSpec {
   }));
   return figure({
     data: [{ name: "cells", values: cells }],
-    scales: scales(theme, [-1, 1]),
-    axes: frame(theme, "x", "y", "x (nm)", "y (nm)"),
-    legends: [colorbar(theme, "Potential (eV)")],
+    scales: scales([-1, 1]),
+    axes: frame("x", "y", "x (nm)", "y (nm)"),
+    legends: [colorbar("Potential (eV)")],
     marks: [{ type: "rect", from: { data: "cells" }, encode: { enter: {
       x: { scale: "x", field: "x0" }, x2: { scale: "x", field: "x1" },
       y: { scale: "y", field: "y0" }, y2: { scale: "y", field: "y1" },
-      fill: { scale: "color", field: "z" }, stroke: { value: theme.foreground }, strokeWidth: { value: AXIS / 2 },
+      fill: { scale: "color", field: "z" }, stroke: { value: paperInk.foreground }, strokeWidth: { value: AXIS / 2 },
     } } }],
   });
 }
@@ -86,24 +86,24 @@ function raster(): VegaSpec["data"] {
   }];
 }
 
-export function contour(theme: ChartTheme): VegaSpec {
+export function contour(): VegaSpec {
   return figure({
     data: raster(),
-    scales: scales(theme, [-0.8, 0.8]),
-    axes: frame(theme, "x", "y", "x (nm)", "y (nm)"),
-    legends: [colorbar(theme, "Potential (eV)")],
+    scales: scales([-0.8, 0.8]),
+    axes: frame("x", "y", "x (nm)", "y (nm)"),
+    legends: [colorbar("Potential (eV)")],
     marks: [{ type: "shape", clip: true, from: { data: "contours" }, encode: { enter: {
       stroke: { scale: "color", field: "contour.value" }, strokeWidth: { value: LINE }, fill: { value: "transparent" },
     } }, transform: [{ type: "geoshape", field: "datum.contour" }] }],
   });
 }
 
-export function contourf(theme: ChartTheme): VegaSpec {
+export function contourf(): VegaSpec {
   return figure({
     data: raster(),
-    scales: scales(theme, [-0.8, 0.8]),
-    axes: frame(theme, "x", "y", "x (nm)", "y (nm)"),
-    legends: [colorbar(theme, "Potential (eV)")],
+    scales: scales([-0.8, 0.8]),
+    axes: frame("x", "y", "x (nm)", "y (nm)"),
+    legends: [colorbar("Potential (eV)")],
     marks: [{ type: "shape", clip: true, from: { data: "contours" }, encode: { enter: {
       fill: { scale: "color", field: "contour.value" },
     } }, transform: [{ type: "geoshape", field: "datum.contour" }] }],
@@ -111,7 +111,7 @@ export function contourf(theme: ChartTheme): VegaSpec {
 }
 
 /** Arrows follow the screen direction of (U, V); the arrowhead is a rotated triangle. */
-export function quiver(theme: ChartTheme): VegaSpec {
+export function quiver(): VegaSpec {
   const grid = linspace(9);
   const length = 0.5;
   const values = grid.flatMap(x => grid.map(y => {
@@ -127,14 +127,14 @@ export function quiver(theme: ChartTheme): VegaSpec {
       { name: "x", type: "linear", domain: [-3.5, 3.5], range: "width" },
       { name: "y", type: "linear", domain: [-3.5, 3.5], range: "height" },
     ],
-    axes: frame(theme, "x", "y", "x (mm)", "y (mm)"),
+    axes: frame("x", "y", "x (mm)", "y (mm)"),
     marks: [
       { type: "rule", from: { data: "arrows" }, encode: { enter: {
         x: { scale: "x", field: "x" }, y: { scale: "y", field: "y" }, x2: tip.x, y2: tip.y,
-        stroke: { value: theme.primary }, strokeWidth: { value: LINE },
+        stroke: { value: paperInk.primary }, strokeWidth: { value: LINE },
       } } },
       { type: "symbol", from: { data: "arrows" }, encode: { enter: {
-        ...tip, shape: { value: "triangle-up" }, size: { value: pt(3) ** 2 }, fill: { value: theme.primary },
+        ...tip, shape: { value: "triangle-up" }, size: { value: pt(3) ** 2 }, fill: { value: paperInk.primary },
         angle: { signal: "atan2(scale('x', datum.x2) - scale('x', datum.x), scale('y', datum.y) - scale('y', datum.y2)) * 180 / PI" },
       } } },
     ],

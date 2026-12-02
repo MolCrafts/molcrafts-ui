@@ -4,18 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "rsbuild build",
-    "preview": "rsbuild preview --port 6011 --host 127.0.0.1",
+    "build": "rsbuild build && rsbuild build --config rsbuild.shadow.config.ts",
     "build:native-vega": "rsbuild build --config rsbuild.native-vega.config.ts"
   },
   "dependencies": {
     "@molcrafts/ui": "workspace:*",
-    "@molcrafts/ui-tokens": "workspace:*",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "@molcrafts/ui-web-components": "workspace:*",
     "@molcrafts/ui-vega": "workspace:*",
-    "@molcrafts/ui-vega-lite": "workspace:*"
+    "@molcrafts/ui-vega-lite": "workspace:*",
+    "@fluentui/react-components": "9.75.3",
+    "@fluentui/web-components": "3.2.5",
+    "@fluentui/react-icons": "2.0.347"
   },
   "devDependencies": {
     "@rsbuild/core": "2.2.12",

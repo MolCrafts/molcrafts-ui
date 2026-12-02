@@ -2,4 +2,6 @@
 "@molcrafts/ui": patch
 ---
 
-Add `PreviewHeader` and `PreviewNotice`, the header MolPlot charts, MolVis viewers and sketch boards show in a report, built from IconAction, Tooltip, Separator and DropdownMenu. Actions are declarative (button, toggle, menu) in fixed groups, fold into More when narrow, share one tab stop and take one-key shortcuts; read-only drops actions marked `mutates`. `@molcrafts/ui/preview` mounts both from non-React code inside a shadow root. `IconAction` takes an optional `shortcut` shown in its tooltip.
+Expose the imperative embedded preview with declarative actions, keyboard shortcuts and shadow-root lifecycle. The shadow host restores renderer sheets on effect replay and releases them on root changes and unmount.
+
+The shadow host applies the Fluent document base and semantic element reset within its own root (C3.7).

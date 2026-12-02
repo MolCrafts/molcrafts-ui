@@ -1,10 +1,5 @@
 # Version records
 
-Run `pnpm changeset` when a public API, token or styling contract changes.
-The five distributable packages use fixed versions. Private packages participate
-in local version planning but create no tags. Apps and the root remain private.
+Run `pnpm changeset` for a public API or distribution change. A fixed group versions the four packages together. The root, Storybook and the fixture are private. The pre directory records changes from earlier prereleases.
 
-`pnpm release:status` is read-only. `pnpm release:version` updates manifests and
-package changelogs locally; run it only on a release branch after the release plan
-is reviewed. No publish script or automatic release workflow is configured.
-See [release preparation](../docs/releasing.md).
+`pnpm release:status` inspects pending changes. `pnpm release:version` modifies manifests and changelogs for release versioning. The [release guide](../docs/releasing.md) describes rehearsal, artifact checks and authorization.

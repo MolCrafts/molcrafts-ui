@@ -2,12 +2,9 @@ node_modules/
 dist/
 .DS_Store
 *.log
-.turbo/
-.vite/
 storybook-static/
 test-results/
 playwright-report/
-node_modules/
 release-artifacts/
 dist-native-vega/
 .ci-out/

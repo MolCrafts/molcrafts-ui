@@ -4,11 +4,10 @@
   "commit": false,
   "fixed": [
     [
-      "@molcrafts/ui-tokens",
       "@molcrafts/ui",
-      "@molcrafts/ui-web-components",
       "@molcrafts/ui-vega",
-      "@molcrafts/ui-vega-lite"
+      "@molcrafts/ui-vega-lite",
+      "@molcrafts/ui-conformance"
     ]
   ],
   "linked": [],

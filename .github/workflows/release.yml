@@ -1,8 +1,8 @@
 name: release
 
-# A `v*` tag on MolCrafts/molcrafts-ui: guard -> build and audit the five
-# release-candidate archives (pnpm prepare:release) -> npm, in dependency order,
-# on the channel the version names (alpha for 0.1.0-alpha.N) -> the GitHub
+# A `v*` tag on MolCrafts/molcrafts-ui: guard -> build and audit the four
+# release-packages archives (pnpm prepare:release) -> npm, in dependency order,
+# on the channel the version names (alpha for 0.2.0-alpha.N) -> the GitHub
 # Release. npm publishes the exact audited tarballs through trusted publishing
 # (OIDC, with provenance); a version already on the registry is skipped, so a
 # re-run or the tag after a manual first publish only records the release.
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: One version across the five packages
+      - name: One version across the four packages
         id: version
         run: |
           version=$(node -e 'const p=require("./release/plan.json"); const v=new Set(p.packages.map(x=>require("./"+x.directory+"/package.json").version)); if (v.size!==1) { console.error("packages disagree: "+[...v]); process.exit(1) } console.log([...v][0])')
@@ -79,9 +79,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm prepare:release
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
         with:
-          name: release-candidate
-          path: release-artifacts
+          name: release-packages
+          path: release-artifacts/packages
           retention-days: 30
 
   npm:
@@ -106,19 +107,19 @@ jobs:
           install: "false"
       - uses: actions/download-artifact@v4
         with:
-          name: release-candidate
-          path: release-artifacts
-      - name: Publish the audited archives, tokens first
+          name: release-packages
+          path: release-artifacts/packages
+      - name: Publish the audited archives in dependency order
         env:
           CHANNEL: ${{ needs.guard.outputs.channel }}
         run: |
-          node -e 'for (const p of require("./release-artifacts/report.json").packages) console.log(p.name, p.version, p.file)' |
+          node -e 'for (const p of require("./release-artifacts/packages/report.json").packages) console.log(p.name, p.version, p.file)' |
           while read -r name version file; do
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already on npm; skipped"
             else
               # "./": without it npm reads "release-artifacts/x.tgz" as a GitHub owner/repo.
-              npm publish "./release-artifacts/$file" --tag "$CHANNEL" --access public --provenance
+              npm publish "./release-artifacts/packages/$file" --tag "$CHANNEL" --access public --provenance
             fi
           done
 
@@ -133,8 +134,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: release-candidate
-          path: release-artifacts
+          name: release-packages
+          path: release-artifacts/packages
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -145,4 +146,4 @@ jobs:
           prerelease=$([ "$CHANNEL" = latest ] || echo --prerelease)
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" --verify-tag $prerelease --title "MolCrafts UI $VERSION" --notes-file notes.md
-          gh release upload "$GITHUB_REF_NAME" release-artifacts/*.tgz release-artifacts/report.json --clobber
+          gh release upload "$GITHUB_REF_NAME" release-artifacts/packages/*.tgz release-artifacts/packages/SHA256SUMS release-artifacts/packages/report.json --clobber
