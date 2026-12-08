@@ -90,7 +90,7 @@ export async function verifyPackages(updateSizeBudget = false) {
       const manifest = JSON.parse(await readFile(join(packed, "package.json"), "utf8"));
       assert.equal(manifest.name, name);
       assert.equal(manifest.version, plan.release.target);
-      assert.equal(manifest.license, "MIT");
+      assert.equal(manifest.license, plan.license);
       assert.equal(manifest.repository.directory, directory);
       assert.equal(manifest.publishConfig.access, "public");
       assert.ok(!manifest.scripts?.publish && !manifest.scripts?.postpublish);

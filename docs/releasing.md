@@ -1,6 +1,6 @@
 # Local release preparation
 
-The four publishable MIT packages share version `0.2.0-alpha.0` and the Changesets fixed group. The workspace, Storybook and the consumer fixture are private. The release plan lists packages in installation and publication order. [Release plan](../release/plan.json)
+The four publishable BSD-3-Clause packages share version `0.2.0-alpha.0` and the Changesets fixed group. The workspace, Storybook and the consumer fixture are private. The release plan lists packages in installation and publication order. [Release plan](../release/plan.json)
 
 | Package | Distributed surface |
 | --- | --- |
