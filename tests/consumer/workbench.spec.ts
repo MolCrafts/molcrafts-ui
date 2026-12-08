@@ -1,0 +1,102 @@
+import { expect, test } from "@playwright/test";
+import { capture } from "../evidence";
+import { accessibilityViolations } from "./axe";
+
+for (const mode of ["light", "dark"] as const) {
+  test(`C4.4 C4.6 C5.1–3 C5.8 C5.10 C7.3 C11.1 workbench chrome in ${mode}`, async ({ page }, info) => {
+    const viewport = mode === "light" ? { width: 1440, height: 900 } : { width: 2560, height: 1291 };
+    const platform = mode === "light" ? "Linux x86_64" : "MacIntel";
+    const shortcut = mode === "light" ? "Alt+I" : "Option+I";
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ colorScheme: mode });
+    await page.addInitScript(value => Object.defineProperty(navigator, "platform", { value }), platform);
+    await page.goto("/charts");
+    const bar = page.getByRole("banner");
+    const panel = page.getByRole("complementary", { name: "Inspector" });
+    const native = page.getByRole("figure", { name: "Native Vega measurements", exact: true });
+    await expect(native).toHaveAttribute("data-chart-state", "ready");
+    const search = bar.getByRole("combobox", { name: "Search commands" });
+    const field = search.locator("..");
+    await expect(field).toHaveCSS("height", "28px");
+    const box = (await field.boundingBox())!;
+    expect(box.width).toBe(300);
+    expect(box.x + box.width / 2).toBe(viewport.width / 2);
+    const toggle = bar.getByRole("button", { name: `Toggle inspector (${shortcut})`, exact: true });
+    for (const name of ["Export SVG", `Toggle inspector (${shortcut})`, "Theme", "Settings"]) {
+      const command = bar.getByRole("button", { name, exact: true });
+      await expect(command).toHaveText("");
+      await expect(command).toHaveCSS("height", "28px");
+    }
+    const rail = page.getByRole("group", { name: "Activity rail" });
+    await expect(rail).toHaveCSS("width", "44px");
+    const inspect = rail.getByRole("button", { name: "Chart inspector" });
+    await expect(inspect).toHaveCSS("width", "36px");
+    const indicator = () => inspect.evaluate(el => {
+      const style = getComputedStyle(el, "::before");
+      const probe = document.createElement("span");
+      el.append(probe);
+      probe.style.color = "var(--colorCompoundBrandStroke)";
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return [style.width, style.height, style.backgroundColor === color];
+    });
+    expect(await indicator()).toEqual(["2px", "20px", true]);
+    for (const heading of ["Inspector", "Dimensions (px)"]) {
+      await expect(panel.getByRole("heading", { name: heading }).locator("..")).toHaveCSS("height", "36px");
+    }
+    const width = panel.getByRole("spinbutton", { name: "Width" });
+    await expect(width).toHaveAttribute("placeholder", "460");
+    await expect(panel.locator("p")).toHaveCount(0);
+    await width.fill("350");
+    await expect(page.getByTestId("charts")).toHaveCSS("width", "350px");
+    await panel.getByRole("button", { name: "Reset width" }).click();
+    await expect(width).toBeEmpty();
+    await expect(page.getByTestId("charts")).toHaveCSS("width", "460px");
+    const data = panel.getByRole("tab", { name: "Data", exact: true });
+    await expect(data).toHaveText("");
+    await data.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Data");
+    await data.click();
+    await expect(data).toHaveAttribute("aria-selected", "true");
+    await expect(panel.getByRole("heading", { name: "Measurements (2)" })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole("tooltip")).toBeHidden();
+    await capture(page, info, `workbench-chrome-${mode}`);
+    await rail.getByRole("button", { name: "Chart canvas" }).click();
+    await expect(panel).toBeHidden();
+    await page.keyboard.press("Alt+i");
+    await expect(panel).toBeVisible();
+    await search.focus();
+    await page.keyboard.press("Tab");
+    await expect(toggle).toBeFocused();
+    await expect(page.getByRole("tooltip")).toHaveText(`Toggle inspector (${shortcut})`);
+    await search.click();
+    const list = page.getByRole("listbox");
+    const command = list.getByRole("option", { name: /Toggle inspector/ });
+    await expect(command.locator("kbd")).toHaveText(shortcut);
+    await expect(command).toHaveText("Toggle inspector" + shortcut);
+    await expect(command).toHaveCSS("height", "32px");
+    const bounds = (await list.boundingBox())!;
+    expect(bounds.width).toBeLessThanOrEqual(600);
+    expect(bounds.y).toBeGreaterThanOrEqual(box.y + box.height);
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(viewport.width / 2, 0);
+    expect(await accessibilityViolations(page)).toEqual([]);
+    await capture(page, info, `workbench-palette-${mode}`);
+    await search.fill("unknown");
+    const clear = list.getByRole("option", { name: /No commands match “unknown”. Clear filter/ });
+    await expect(clear).toBeVisible();
+    await capture(page, info, `workbench-no-match-${mode}`);
+    await clear.click();
+    await expect(search).toHaveValue("");
+    await search.fill("Settings");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    await expect(dialog.getByRole("radio", { name: "System" })).toBeChecked();
+    await capture(page, info, `workbench-settings-${mode}`);
+    await dialog.getByRole("radio", { name: "Dark" }).check();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await bar.getByRole("button", { name: "Theme", exact: true }).click();
+    await expect(page.getByRole("menuitemradio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
+  });
+}

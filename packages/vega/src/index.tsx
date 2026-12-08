@@ -1,31 +1,30 @@
 "use client";
 
+import { ErrorBar } from "@molcrafts/ui/react-error";
 import {
   useEffect, useId, useImperativeHandle, useRef, useState,
   type ComponentProps, type ReactNode, type Ref,
 } from "react";
+import {
+  Body1Strong, Button,
+  Subtitle2, createFocusOutlineStyle, makeStyles, mergeClasses, tokens, typographyStyles,
+} from "@fluentui/react-components";
 import type { Config, Spec, View, ScenegraphEvent } from "vega";
 import { useChartTheme, type ChartTheme } from "./theme";
 
-export { useChartTheme } from "./theme";
 export type { ChartTheme } from "./theme";
 export type { Spec as VegaSpec } from "vega";
 export type ChartData = Record<string, readonly Record<string, unknown>[]>;
-export type ChartSignals = Record<string, unknown>;
-export type ChartRenderer = "svg" | "canvas";
+type ChartSignals = Record<string, unknown>;
+type ChartRenderer = "svg" | "canvas";
 
 export interface VegaViewHandle {
-  /** Null while loading, on errors and after disposal. */
-  getView(): View | null;
-  setSignal(name: string, value: unknown): Promise<void>;
-  setData(name: string, values: readonly Record<string, unknown>[]): Promise<void>;
   exportSVG(): Promise<string>;
-  exportImage(scale?: number): Promise<string>;
 }
 
 export interface VegaViewProps extends Omit<ComponentProps<"div">, "children" | "onError"> {
   /** Native Vega spec only; a stable factory can use inherited theme colors. */
-  spec: Spec | ((theme: ChartTheme) => Spec);
+  spec: Spec | ((theme: ChartTheme) => Spec | Promise<Spec>);
   /** Required chart name. Rendered as the figure’s visible title and accessible name. */
   label: string;
   /** Keeps `label` as the accessible name without drawing it. Use when the page already titles the figure. */
@@ -45,13 +44,10 @@ export interface VegaViewProps extends Omit<ComponentProps<"div">, "children" | 
   onError?: (error: Error) => void;
   viewRef?: Ref<VegaViewHandle>;
   loading?: boolean;
-  empty?: boolean;
+  /** The owner supplies the action that populates this chart or clears its active filter. */
+  empty?: { density: "pane" | "panel"; message: string; action?: { label: string; run(): void } };
   /** Replaces the plot while loading. Default: “Loading chart…”. */
   loadingFallback?: ReactNode;
-  /** Replaces the plot when empty. Default: “No chart data.” */
-  emptyFallback?: ReactNode;
-  /** Replaces the plot on failure. Default: the error message and a prompt to check the spec. */
-  errorFallback?: ReactNode | ((error: Error) => ReactNode);
 }
 
 export function createChartConfig(theme: ChartTheme): Config {
@@ -64,10 +60,52 @@ export function createChartConfig(theme: ChartTheme): Config {
     title: { color: theme.foreground, font: theme.font, fontSize: theme.titleSize, subtitleFontSize: theme.labelSize, subtitleFont: theme.font, subtitleColor: theme.mutedForeground },
   };
 }
-const visuallyHidden = {
-  position: "absolute", width: 1, height: 1, margin: -1, padding: 0, overflow: "hidden",
-  clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0,
-} as const;
+const useStyles = makeStyles({
+  root: {
+    position: "relative",
+    boxSizing: "border-box",
+    minWidth: 0,
+    padding: tokens.spacingHorizontalS,
+    color: tokens.colorNeutralForeground1,
+    fontVariantNumeric: "tabular-nums",
+    ...typographyStyles.body1,
+    ...createFocusOutlineStyle(),
+  },
+  title: { margin: 0, ...typographyStyles.body1Strong },
+  hidden: {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    margin: "-1px",
+    padding: 0,
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+    border: 0,
+  },
+  frame: { position: "relative", display: "flex", flexDirection: "column", justifyContent: "flex-start" },
+  spaced: { marginTop: tokens.spacingVerticalS },
+  canvas: { width: "100%", overflow: "hidden" },
+  status: { marginBlock: "auto", paddingBlock: tokens.spacingVerticalS },
+  bars: { display: "grid", rowGap: tokens.spacingVerticalS, marginBottom: tokens.spacingVerticalS },
+  bar: { display: "block", height: tokens.spacingVerticalS, borderRadius: tokens.borderRadiusMedium, backgroundColor: tokens.colorNeutralBackground5 },
+  empty: { display: "grid", justifyItems: "start", gap: tokens.spacingVerticalXS },
+  tooltip: {
+    position: "absolute",
+    zIndex: 2,
+    pointerEvents: "none",
+    maxWidth: "100%",
+    padding: tokens.spacingHorizontalS,
+    borderRadius: tokens.borderRadiusMedium,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    boxShadow: tokens.shadow8,
+    whiteSpace: "pre-line",
+    ...typographyStyles.caption1,
+  },
+  description: { margin: `${tokens.spacingVerticalS} 0 0` },
+});
 const asError = (error: unknown) => error instanceof Error ? error : new Error(String(error));
 
 /** Vega-Lite wraps one anonymous field as `{ tooltip: "…" }`. Show the sentence, not the field name. */
@@ -86,12 +124,13 @@ const tooltipText = (value: unknown): string => {
 /** One optional Vega runtime. No Vega-Lite compiler or embed dependency. */
 export function VegaView({
   spec, label, labelHidden = false, description, width, height = 240, renderer = "svg", data, signals,
-  signalNames = [], onSignalChange, onReady, onError, viewRef, loading = false, empty = false,
-  loadingFallback = "Loading chart…", emptyFallback = "No chart data.", errorFallback,
+  signalNames = [], onSignalChange, onReady, onError, viewRef, loading = false, empty,
+  loadingFallback = "Loading chart…",
   style, ref, className, tabIndex, onFocus, onBlur,
   "aria-describedby": ariaDescribedBy, "aria-labelledby": ariaLabelledBy,
   ...props
 }: VegaViewProps) {
+  const styles = useStyles();
   const titleId = useId();
   const descriptionId = useId();
   const host = useRef<HTMLDivElement>(null);
@@ -111,22 +150,9 @@ export function VegaView({
     const next = asError(failure); setError(next); setPending(false); callbacks.current.onError?.(next);
   };
   useImperativeHandle(viewRef, () => ({
-    getView: () => view.current,
-    async setSignal(name, value) {
-      if (!view.current) throw new Error("Chart is not ready");
-      await view.current.signal(name, value).runAsync();
-    },
-    async setData(name, values) {
-      if (!view.current) throw new Error("Chart is not ready");
-      await view.current.data(name, [...values]).runAsync();
-    },
     async exportSVG() {
       if (!view.current) throw new Error("Chart is not ready");
       return view.current.toSVG();
-    },
-    async exportImage(scale = 1) {
-      if (!view.current) throw new Error("Chart is not ready");
-      return view.current.toImageURL("png", scale);
     },
   }), []);
 
@@ -150,7 +176,8 @@ export function VegaView({
     void (async () => {
       const vega = await import("vega");
       if (cancelled) return;
-      const resolved = typeof spec === "function" ? spec(theme) : spec;
+      const resolved = typeof spec === "function" ? await spec(theme) : spec;
+      if (cancelled) return;
       active = new vega.View(vega.parse(resolved, createChartConfig(theme)), { renderer, container: generation, hover: true });
       view.current = active;
       active.tooltip((_view: View, event: ScenegraphEvent, _item: unknown, value: unknown) => {
@@ -201,43 +228,31 @@ export function VegaView({
   }, [data, signals]);
 
   const busy = loading || pending;
-  const state = error ? "error" : empty ? "empty" : busy ? "loading" : "ready";
+  const state = empty ? "empty" : loading ? "loading" : error ? "error" : busy ? "loading" : "ready";
   const describedBy = [state === "ready" && description ? descriptionId : null, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
-  const gap = "calc(var(--spacing, 0.25rem) * 2)";
-  const errorBody = error
-    ? typeof errorFallback === "function"
-      ? errorFallback(error)
-      : errorFallback ?? <>
-        <p style={{ margin: 0, fontWeight: "var(--font-weight-semibold)" }}>{error.message}</p>
-        <p style={{ margin: `${gap} 0 0` }}>Check the spec and try again.</p>
-      </>
-    : null;
+  const EmptyTitle = empty?.density === "pane" ? Subtitle2 : Body1Strong;
   return <div {...props} ref={element => { host.current = element; if (typeof ref === "function") return ref(element); if (ref) ref.current = element; }}
     role="figure" aria-labelledby={ariaLabelledBy ?? titleId} aria-describedby={describedBy} aria-busy={busy} tabIndex={tabIndex ?? 0}
-    data-chart-state={state} className={["mol-focus", className].filter(Boolean).join(" ")}
+    data-chart-state={state} className={mergeClasses(styles.root, className)}
     onFocus={onFocus} onBlur={onBlur}
-    style={{ position: "relative", minWidth: 0, width: width === undefined ? "100%" : `calc(${width}px + ${gap} * 2)`, boxSizing: "border-box",
-      padding: gap, fontFamily: "var(--font-sans)", fontSize: "var(--text-body)", lineHeight: "var(--text-body--line-height)",
-      fontVariantNumeric: "tabular-nums", color: "var(--foreground)", ...style }}>
-    <p id={titleId} style={labelHidden ? visuallyHidden : { margin: 0, fontSize: "var(--text-body)", lineHeight: "var(--text-body--line-height)", fontWeight: "var(--font-weight-semibold)" }}>{label}</p>
-    <div ref={frame} style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: height, marginTop: labelHidden ? 0 : gap }}>
-      <div ref={canvasHost} aria-hidden="true" style={{ width: "100%", flex: state === "ready" ? "1 0 auto" : "0 0 0px", minHeight: state === "ready" ? height : 0, overflow: "hidden" }} />
-      {state === "loading" && <div role="status" style={{ marginBlock: "auto", paddingBlock: gap }}>
-        <div aria-hidden="true" style={{ display: "grid", gap, marginBottom: gap }}>
-          {["72%", "44%", "60%"].map(bar => <span key={bar} style={{ display: "block", height: "0.5rem", width: bar, borderRadius: "var(--radius-control)", background: "color-mix(in srgb, var(--foreground) 16%, var(--background))" }} />)}
+    style={{ width: width === undefined ? "100%" : `calc(${width}px + 2 * ${tokens.spacingHorizontalS})`, ...style }}>
+    <p id={titleId} className={labelHidden ? styles.hidden : styles.title}>{label}</p>
+    <div ref={frame} className={mergeClasses(styles.frame, !labelHidden && styles.spaced)} style={{ minHeight: height }}>
+      <div ref={canvasHost} aria-hidden="true" className={styles.canvas} style={{ flex: state === "ready" ? "1 0 auto" : "0 0 0px", minHeight: state === "ready" ? height : 0 }} />
+      {state === "loading" && <div role="status" className={styles.status}>
+        <div aria-hidden="true" className={styles.bars}>
+          {["72%", "44%", "60%"].map(bar => <span key={bar} className={styles.bar} style={{ width: bar }} />)}
         </div>
         {loadingFallback}
       </div>}
-      {state === "empty" && <div role="status" style={{ marginBlock: "auto", paddingBlock: gap }}>{emptyFallback}</div>}
-      {state === "error" && errorBody && <div role="alert" style={{ marginBlock: "auto", padding: gap, borderRadius: "var(--radius-control)", border: "1px solid var(--status-failed)", background: "var(--status-failed-soft)", color: "var(--status-failed-foreground)" }}>{errorBody}</div>}
-      {tooltip && <div role="tooltip" style={{ position: "absolute", left: tooltip.x, top: tooltip.y, zIndex: 2,
-        transform: tooltip.below ? "translate(-50%, 12px)" : "translate(-50%, calc(-100% - 8px))", pointerEvents: "none", maxWidth: "100%", padding: gap,
-        borderRadius: "var(--radius-control)", background: "var(--popover)", color: "var(--popover-foreground)",
-        border: "1px solid var(--border)", boxShadow: "var(--shadow-overlay)", fontSize: "var(--text-label)", lineHeight: "var(--text-label--line-height)", whiteSpace: "pre-line" }}>{tooltip.text}</div>}
+      {state === "empty" && empty && <div className={styles.empty}>
+        <EmptyTitle as="h2">{empty.message}</EmptyTitle>
+        {empty.action && <Button size={empty.density === "pane" ? "medium" : "small"} onClick={empty.action.run}>{empty.action.label}</Button>}
+      </div>}
+      {state === "error" && error && <ErrorBar sentence={`Could not display ${label}.`} detail={error.message} />}
+      {tooltip && <div role="tooltip" className={styles.tooltip} style={{ left: tooltip.x, top: tooltip.y,
+        transform: tooltip.below ? "translate(-50%, 12px)" : "translate(-50%, calc(-100% - 8px))" }}>{tooltip.text}</div>}
     </div>
-    {state === "ready" && description && <p id={descriptionId} style={{ margin: `${gap} 0 0`, fontSize: "var(--text-body)", lineHeight: "var(--text-body--line-height)" }}>{description}</p>}
+    {state === "ready" && description && <p id={descriptionId} className={styles.description}>{description}</p>}
   </div>;
 }
-
-export { ArcChart, BarChart, Plot, arcSlices, arcSpec, barSpec, plotSpec } from "./charts";
-export type { ArcDatum, BarDatum, PlotPoint } from "./charts";

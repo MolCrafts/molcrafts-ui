@@ -1,4 +1,4 @@
-import type { ChartTheme, VegaSpec } from "@molcrafts/ui-vega";
+import type { VegaSpec } from "@molcrafts/ui-vega";
 
 /**
  * ACS figure rules: single column is 3.33 in wide, lettering is Arial or Helvetica
@@ -22,18 +22,17 @@ export const MARKER = Math.round(Math.PI * pt(2) ** 2);
 type Axis = NonNullable<VegaSpec["axes"]>[number];
 type Legend = NonNullable<VegaSpec["legends"]>[number];
 
-/** Series colors come from the product brand, then fall back to the text color. */
-export const series = (theme: ChartTheme) => [theme.primary, theme.secondary, theme.mutedForeground];
+/** Scientific series and sequential scales are fixed across host themes. */
+export const series = () => ["#3974ac", "#bc621e", "#33856a"];
+export const ramp = () => ["#63899d", "#153649"];
 
-/** One sequential ramp from the surface to the primary color. */
-export const ramp = (theme: ChartTheme) => [theme.background, theme.primary];
-
-export function axis(theme: ChartTheme, spec: Axis): Axis {
+export const paperInk = { foreground: "#242424", background: "#ffffff", primary: "#0d7377" };
+function axis(spec: Axis): Axis {
   return {
-    labelColor: theme.foreground,
-    titleColor: theme.foreground,
-    domainColor: theme.foreground,
-    tickColor: theme.foreground,
+    labelColor: paperInk.foreground,
+    titleColor: paperInk.foreground,
+    domainColor: paperInk.foreground,
+    tickColor: paperInk.foreground,
     labelFont: FONT,
     titleFont: FONT,
     labelFontSize: TYPE,
@@ -53,25 +52,25 @@ export function axis(theme: ChartTheme, spec: Axis): Axis {
 }
 
 /** Four spines and two labelled axes, as in a default Matplotlib Axes. */
-export function frame(theme: ChartTheme, x: string, y: string, xTitle: string, yTitle: string): Axis[] {
+export function frame(x: string, y: string, xTitle: string, yTitle: string): Axis[] {
   const spine = { labels: false, ticks: false };
   return [
-    axis(theme, { scale: x, orient: "bottom", title: xTitle }),
-    axis(theme, { scale: y, orient: "left", title: yTitle }),
-    axis(theme, { scale: x, orient: "top", ...spine }),
-    axis(theme, { scale: y, orient: "right", ...spine }),
+    axis({ scale: x, orient: "bottom", title: xTitle }),
+    axis({ scale: y, orient: "left", title: yTitle }),
+    axis({ scale: x, orient: "top", ...spine }),
+    axis({ scale: y, orient: "right", ...spine }),
   ];
 }
 
-export function legend(theme: ChartTheme, spec: Legend): Legend {
+export function legend(spec: Legend): Legend {
   return {
     orient: "top-left",
     offset: pt(4),
     symbolSize: MARKER,
-    symbolStrokeColor: theme.foreground,
+    symbolStrokeColor: paperInk.foreground,
     symbolStrokeWidth: AXIS,
-    labelColor: theme.foreground,
-    titleColor: theme.foreground,
+    labelColor: paperInk.foreground,
+    titleColor: paperInk.foreground,
     labelFont: FONT,
     titleFont: FONT,
     labelFontSize: TYPE,
@@ -83,7 +82,7 @@ export function legend(theme: ChartTheme, spec: Legend): Legend {
 
 export function figure(spec: Omit<VegaSpec, "background" | "autosize" | "padding">): VegaSpec {
   return {
-    background: "transparent",
+    background: paperInk.background,
     autosize: { type: "fit", contains: "padding" },
     padding: pt(4),
     ...spec,

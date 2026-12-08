@@ -3,7 +3,7 @@
   "include": [
     "apps/storybook",
     "packages/*/rslib.config.ts",
-    "playwright.config.ts",
-    "tests"
+    "tests",
+    "apps/storybook/.storybook"
   ]
 }

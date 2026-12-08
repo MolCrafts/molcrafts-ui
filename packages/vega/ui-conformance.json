@@ -1,0 +1,12 @@
+{
+  "host": "react",
+  "roots": [
+    "src"
+  ],
+  "libraries": {
+    "vega": "Render scientific figures and export views."
+  },
+  "scientificColor": {
+    "src/preset.generated.ts": "Scientific publication palettes and export presets from MolPlot."
+  }
+}

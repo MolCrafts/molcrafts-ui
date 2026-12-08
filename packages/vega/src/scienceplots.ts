@@ -1,39 +1,30 @@
 import { molplotPresets } from "./preset.generated";
 
 /** Vega-Lite top-level spec. The object is the authoring language. */
-export type VegaLiteSpec = Record<string, unknown>;
+interface PresetSpec {
+  config?: unknown;
+  encoding?: unknown;
+  layer?: unknown;
+  params?: unknown;
+  title?: unknown;
+}
 
-export const VL_SCHEMA = "https://vega.github.io/schema/vega-lite/v6.json";
+const VL_SCHEMA = "https://vega.github.io/schema/vega-lite/v6.json";
 
 /** Paper design width. Preset type (about 9–12 px) is correct at this width. */
-export const DESIGN_WIDTH = 320;
+const DESIGN_WIDTH = 320;
 
 export type PresetName = keyof typeof molplotPresets;
 
-export const DEFAULT_PRESET: PresetName = "molplot";
+const DEFAULT_PRESET: PresetName = "molplot";
 
 /**
  * Axis type: Times plus math fonts so τ, Å², and subscripts match paper figures.
  * Matches MolPlot's chart stack. Docs also embed this under the author config.
  */
-export const CHART_SERIF_STACK =
+const CHART_SERIF_STACK =
   "Times New Roman, Times, STIX Two Text, STIXGeneral, " +
   "Latin Modern Roman, 'Cambria Math', serif";
-
-const FROZEN_TYPE_KEYS = new Set([
-  "titleFontSize",
-  "labelFontSize",
-  "fontSize",
-  "titleLimit",
-  "labelLimit",
-  "titlePadding",
-  "labelPadding",
-  "tickSize",
-  "symbolSize",
-  "offset",
-  "rowPadding",
-  "columnPadding",
-]);
 
 type ZoomChannel = "x" | "y";
 
@@ -50,65 +41,9 @@ export function fontScaleForHost(width: number, bodyPx = 13): number {
   return Math.round(Math.min(1.85, Math.max(1.15, scale)) * 100) / 100;
 }
 
-export function parseAspect(value: string | null): number {
-  if (!value) return 4 / 3;
-  const parts = value.split(/[:/]/).map(Number);
-  const ratio = parts.length === 2 && parts[0] && parts[1] ? parts[0] / parts[1] : Number(value);
-  return Number.isFinite(ratio) && ratio > 0 ? ratio : 4 / 3;
-}
-
-/** Interaction is on unless the attribute is a false-like token. */
-export function parseInteractive(value: string | null): boolean {
-  if (value === null || value === "") return true;
-  return !["false", "0", "off", "none"].includes(value.toLowerCase());
-}
-
-export function parseThemeMode(value: string | null): "auto" | "light" | "dark" {
-  return value === "light" || value === "dark" ? value : "auto";
-}
-
 export function knownPreset(value: string | null): PresetName | null {
-  if (value === null || value === "") return DEFAULT_PRESET;
-  return value in molplotPresets ? (value as PresetName) : null;
-}
-
-/** Docs dark mode is Zensical `slate` or an explicit `.dark` class. */
-export function schemeIsDark(input: {
-  rootClassDark: boolean;
-  rootScheme: string | null;
-  bodyScheme: string | null;
-  prefersDark: boolean;
-}): boolean {
-  if (input.rootClassDark) return true;
-  const scheme = input.rootScheme ?? input.bodyScheme;
-  if (scheme === "slate") return true;
-  if (scheme === "default") return false;
-  return input.prefersDark;
-}
-
-export function readHostStyle(el: HTMLElement | null | undefined): { fontSizePx: number; color: string | null } {
-  if (!el || typeof getComputedStyle === "undefined") return { fontSizePx: 13, color: null };
-  const host = (el.closest(".md-typeset") as HTMLElement | null) ?? (el.closest("article") as HTMLElement | null) ?? el;
-  const style = getComputedStyle(host);
-  const fontSizePx = Number.parseFloat(style.fontSize);
-  return {
-    fontSizePx: Number.isFinite(fontSizePx) && fontSizePx > 0 ? fontSizePx : 13,
-    color: style.color?.trim() || null,
-  };
-}
-
-function stripFrozenTypeSizes(over: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(over)) {
-    if (key === "padding") continue;
-    if (FROZEN_TYPE_KEYS.has(key) && typeof value === "number") continue;
-    if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-      out[key] = stripFrozenTypeSizes(value as Record<string, unknown>);
-    } else {
-      out[key] = value;
-    }
-  }
-  return out;
+  if (!value) return DEFAULT_PRESET;
+  return Object.hasOwn(molplotPresets, value) ? value as PresetName : null;
 }
 
 function deepMerge(base: Record<string, unknown>, over: Record<string, unknown>): Record<string, unknown> {
@@ -130,19 +65,17 @@ function deepMerge(base: Record<string, unknown>, over: Record<string, unknown>)
 /** Scienceplots Vega-Lite config. Author config is merged later and wins. */
 export function scienceplotsConfig(
   presetName: PresetName,
-  mode: "light" | "dark",
   fontScale: number,
-  ink: string | null,
 ): Record<string, unknown> {
   const preset = molplotPresets[presetName];
-  const colors = mode === "dark" ? preset.modes.dark : preset.modes.light;
+  const colors = preset.modes.light;
   const scale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
   const px = (size: number) => Math.round(size * scale * 10) / 10;
   const pad = Math.max(6, Math.round(4 * scale + 3));
   const serif = CHART_SERIF_STACK;
-  const inkColor = ink ?? colors.foreground;
+  const inkColor = colors.foreground;
   return {
-    background: "transparent",
+    background: colors.figureFace,
     font: serif,
     padding: { left: pad, right: pad, top: pad, bottom: pad },
     axis: {
@@ -166,6 +99,8 @@ export function scienceplotsConfig(
       titleLimit: Math.round(240 * scale),
       labelOverlap: true,
       labelFlush: true,
+      // Nominal axes otherwise default to a vertical label.
+      labelAngle: 0,
     },
     legend: {
       labelColor: inkColor,
@@ -234,7 +169,7 @@ function mergeZoomParams(existing: unknown, zoom: Record<string, unknown>[]): un
   return [...kept, ...zoom];
 }
 
-function continuousChannels(spec: VegaLiteSpec): ZoomChannel[] {
+function continuousChannels(spec: PresetSpec): ZoomChannel[] {
   const top = spec.encoding as Record<string, { type?: string; field?: string } | undefined> | undefined;
   const layers = Array.isArray(spec.layer)
     ? (spec.layer as { encoding?: Record<string, { type?: string; field?: string }> }[])
@@ -242,43 +177,31 @@ function continuousChannels(spec: VegaLiteSpec): ZoomChannel[] {
   const layerEncoding = layers.find((layer) => layer?.encoding)?.encoding;
   return (["x", "y"] as const).filter((channel) => {
     const type = top?.[channel]?.type ?? layerEncoding?.[channel]?.type;
-    if (type === "quantitative" || type === "temporal") return true;
-    const field = top?.[channel]?.field ?? layerEncoding?.[channel]?.field;
-    return Boolean(field && (top?.[channel]?.type || top?.[channel]));
+    return type === "quantitative" || type === "temporal";
   });
 }
 
-export interface PreparedChart {
-  spec: VegaLiteSpec;
-}
-
 /** Merge the scienceplots preset under the author spec. Author marks, domains, and config win. */
-export function prepareChartSpec(author: VegaLiteSpec, options: {
+export function prepareChartSpec<T extends PresetSpec>(spec: T, options: {
   preset: PresetName;
-  mode: "light" | "dark";
   width: number;
   height: number;
-  aspectRatio: number;
   interactive: boolean;
   hostFontPx: number;
-  ink: string | null;
   title?: string | null;
-}): PreparedChart {
-  const spec = { ...(author ?? {}) };
+}) {
   const scale = fontScaleForHost(options.width, options.hostFontPx);
-  const derivedHeight = Math.max(1, Math.round(options.width / options.aspectRatio));
-  const height = options.height > 1 ? Math.max(1, Math.round(options.height)) : derivedHeight;
-  const baseConfig = scienceplotsConfig(options.preset, options.mode, scale, options.ink);
+  const baseConfig = scienceplotsConfig(options.preset, scale);
   const authorConfig = spec.config && typeof spec.config === "object"
     ? (spec.config as Record<string, unknown>)
     : null;
-  const config = authorConfig ? deepMerge(baseConfig, stripFrozenTypeSizes(authorConfig)) : baseConfig;
-  const base: VegaLiteSpec = {
+  const config = authorConfig ? deepMerge(baseConfig, authorConfig) : baseConfig;
+  const base = {
     $schema: VL_SCHEMA,
-    width: options.width,
-    height,
-    autosize: { type: "fit", contains: "padding" },
     ...spec,
+    width: options.width,
+    height: options.height,
+    autosize: { type: "fit", contains: "padding" } as const,
     config,
   };
   if (options.title && base.title == null) base.title = options.title;
@@ -291,27 +214,7 @@ export function prepareChartSpec(author: VegaLiteSpec, options: {
       if (index !== 0) return layer;
       return { ...layer, params: mergeZoomParams(layer.params, zoom) };
     });
-    const { params: _dropped, ...rest } = base;
-    return { spec: { ...rest, layer: nextLayers } };
+    return { spec: { ...base, layer: nextLayers } };
   }
   return { spec: { ...base, params: mergeZoomParams(spec.params, zoom) } };
-}
-
-export function readSpec(raw: string | null | undefined): { spec: VegaLiteSpec } | { spec: null; reason: "empty" | "invalid-json" } {
-  if (!raw?.trim()) return { spec: null, reason: "empty" };
-  try {
-    const spec = JSON.parse(raw) as unknown;
-    if (!spec || typeof spec !== "object" || Array.isArray(spec)) return { spec: null, reason: "invalid-json" };
-    return { spec: spec as VegaLiteSpec };
-  } catch {
-    return { spec: null, reason: "invalid-json" };
-  }
-}
-
-/** Inline values arrays that are present and empty. URL-backed data is not empty. */
-export function specHasEmptyValues(spec: VegaLiteSpec): boolean {
-  const data = spec.data;
-  if (!data || typeof data !== "object" || Array.isArray(data)) return false;
-  const values = (data as { values?: unknown }).values;
-  return Array.isArray(values) && values.length === 0;
 }

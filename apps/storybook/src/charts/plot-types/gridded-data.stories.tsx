@@ -9,7 +9,7 @@ const meta = {
   args: { ...galleryArgs, label: "Potential on a regular grid", spec: imshow },
   parameters: {
     ...galleryParameters,
-    docs: { ...galleryParameters.docs, description: { component: "Plots of arrays and fields. Regularly spaced x and y share one sequential ramp from the surface to the primary color. ACS single column, 3.33 in." } },
+    docs: { ...galleryParameters.docs, description: { component: "Plots of arrays and fields. Regularly spaced x and y share one sequential ramp for the scalar field. ACS single column, 3.33 in." } },
   },
 } satisfies Meta<typeof VegaView>;
 

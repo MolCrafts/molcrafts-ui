@@ -1,254 +1,134 @@
-# MolCrafts UI Constitution · Fluent 2
+# MolCrafts choices within Fluent UI
 
-Version: v1.5, 2026-10-10. Applies to the shared foundational UI of molexp, molvis, and molhub.
+Version 3.2, 2026-12-02. Applies to MolAb, MolVis, MolPlot, the MolCrafts CI site and their host integrations.
 
-## 1. Design baseline and sources
+[Fluent 2](https://fluent2.microsoft.design/) and the documented behavior, appearances, sizes and tokens of the pinned official components are the sole design authority. When this record conflicts with Fluent, correct the record. An owner choice selects a supported use for MolCrafts.
 
-Use **the currently released Fluent UI React v9 / Fluent 2 Web** as the baseline. Versions checked:
-`@fluentui/react-components` **9.74.9**; the official
-`@fluentui/react-theme` this repository uses to generate CSS is pinned at **9.2.2**. Adopt the color, type, radius, shadow, and motion tokens from its `webLightTheme` and
-`webDarkTheme`.
+**F** applies cited Fluent guidance. **O** records a dated owner choice within Fluent. **X** covers scientific rendering or repository verification outside Fluent’s scope. **E** points to an engineering requirement owned by the [refactor specification](fluent-ui-refactor-spec.md). Identifiers stay stable for product tests.
 
-References: [Fluent 2](https://fluent2.microsoft.design/),
-[official tokens](https://github.com/microsoft/fluentui/tree/master/packages/tokens),
-[typography](https://fluent2.microsoft.design/typography),
-[elevation](https://fluent2.microsoft.design/elevation),
-[motion](https://fluent2.microsoft.design/motion).
+The owner’s approved frames are on the **Design draft (target, not built yet)** page in each product’s Figma file. Clause citations link directly to the named frames.
 
-Keep React/Radix primitives that already work. The target is versioned packages as the primary distribution. The Registry
-remains an optional integration entry. The old source distribution and sync workflow have been removed, and no compatibility layer is provided. Engineering boundaries follow
-[the refactoring spec](design-system-refactoring-spec.md) and [the roadmap](design-system-roadmap.md).
-Visual rules for shared UI are defined jointly by this constitution, MolCrafts-owned tokens, and Storybook examples.
-Upstream Fluent tokens are reviewed reference inputs. They do not replace MolCrafts ownership of the visual contract.
+[MolVis](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=43-2) (workbench and Sketch) · [MolAb](https://www.figma.com/design/XwjcgsX5WshSvnS5OJc39O?node-id=35-2) · [MolPlot](https://www.figma.com/design/Y14hsbH5u7FnvQq7s5Erg2?node-id=63-2) · [MolCrafts CI](https://www.figma.com/design/qLSqjudrPjlT6XgpE9gLym?node-id=53-2)
 
-Principles: reading first, restrained controls, clear hierarchy, and distinguishable states. Carry information with neutral color. Use brand color
-for primary actions and selection indicators. Visualization palettes for scientific data are managed separately by the product.
+## 1. Source of controls
 
-## 2. Type and information density
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C1.1 | F | Use the official control for a product input, choice or command. Plain HTML input, select, textarea and button elements exposed as product controls are findings. A file picker opened by a Fluent command is a browser service. | [Fluent for React and Web Components](https://fluent2.microsoft.design/get-started/develop) · [Input](https://fluent2.microsoft.design/components/web/react/core/input/usage) · [Button](https://fluent2.microsoft.design/components/web/react/core/button/usage) | static, browser |
+| C1.2 | E | Public package imports. | [Specification §1](fluent-ui-refactor-spec.md#1-select-the-upstream-version) | static |
+| C1.3 | E | Retired module boundary, including aliases. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | static |
+| C1.4 | E | Exact direct dependencies and host peer resolution. | [Specification §1](fluent-ui-refactor-spec.md#1-select-the-upstream-version) | static |
+| C1.5 | E | Declared specialist integrations. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | static |
 
-Prefer Segoe UI, with system-ui and platform-native font fallbacks. Monospace uses
-ui-monospace, SFMono-Regular, Menlo, Consolas, and similar platform fonts. Avoid a Courier fallback.
-Ordinary text and metrics use the body stack. Use monospace only for identifiers such as code, paths, and commit hashes.
-Align digits with tabular-nums. Do not substitute a monospace font for that.
-Do not load proprietary fonts from the network. Chinese falls back to system fonts. Clear mixed-script setting and line height must be preserved.
+## 2. Theme
 
-| Role | CSS utility | Size / line height | Use |
-|---|---|---|---|
-| Secondary metadata | `text-micro` | 10 / 14px | Nonessential supporting metadata |
-| Supporting copy | `text-label` | 12 / 16px | Field help, shortcuts, badges |
-| Body | `text-body` | 14 / 20px | Control text, tables, navigation, paragraphs |
-| Group title | `text-body-lg` | 16 / 22px | Cards and settings groups |
-| Dialog title | `text-title` | 20 / 28px | Dialog and primary panel titles |
-| Page title | `text-heading` | 24 / 32px | Page heading |
-| Display title | `text-display` | 32 / 40px | Low-density introductory pages |
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C2.1 | F | FluentProvider theme selection. | [provider stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-provider/stories/src) | browser |
+| C2.2 | E | Theme construction and official variables. | [Specification §5](fluent-ui-refactor-spec.md#5-theme-and-styling-contract) | static |
+| C2.3 | O | Offer Theme in the application bar with System, Light and Dark. System follows the live preference. A settings control edits the same state. | Owner, 2026-12-01 · three-way Theme · [Settings - Appearance](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=113-2) · [provider stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-provider/stories/src) | browser |
+| C2.4 | E | Shadow styles, portals, focus and disposal. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | browser |
+| C2.5 | E | Native theme and client registration. | [Specification §5](fluent-ui-refactor-spec.md#5-theme-and-styling-contract) | browser |
+| C2.6 | F | Preserve control identification and keyboard operation in forced colors. | [Pinned forced-colors styles](https://github.com/microsoft/fluentui/blob/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-button/library/src/components/Button/useButtonStyles.styles.ts) | browser |
+| C2.7 | O | Use the sixteen-step teal ramp below for the product brand, through Fluent’s theme factories. Test the resulting brand text, links, fills and indicators in light and dark. | Owner, 2026-12-01 · one family accent · [Color](https://fluent2.microsoft.design/color) | static, browser |
 
-Body uses 400. Titles and action text use 600. Essential information is at least 12px. Settings labels and
-navigation use 14–16px. Title line height follows the tokens and is not further compressed to `leading-none`.
-Use sentence case, left-align body text, and right-align numeric columns with `tabular-nums`.
+| Step | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 120 | 130 | 140 | 150 | 160 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Teal | #021213 | #042124 | #053235 | #074548 | #095457 | #0a5f62 | #0b696d | #0d7377 | #16858a | #22979a | #3aa9aa | #5cbab9 | #79cecb | #8ce0db | #b1eeea | #e0f5f4 |
 
-| Density | Height | Constraint |
-|---|---|---|
-| Default / Comfortable | 40px | Default buttons, inputs, and selects; Fluent large is the default size |
-| Large | 48px | Large controls extended by MolCrafts |
-| Compact | 28px | Must be chosen explicitly, with the space constraint stated; not the default for a scientific workbench |
-| Touch target | ≥44px | Touch hit area; enlarge the hit target when needed |
+**C2.7 · O, theme construction.** Use Fluent’s `createLightTheme` and `createDarkTheme` with that ramp. In dark mode set `colorBrandForeground1` to 120 and `colorBrandForeground2` to 130 (hover 140, pressed 110). Set `colorBrandForegroundLink` to 120 (hover 140, pressed 110, selected 120). Use `colorNeutralForegroundOnBrand` on brand fills, `colorCompoundBrandStroke` for selection and the Fluent two-stroke focus outline with `colorStrokeFocus2` against the surface.
 
-Drop compact-first: default reading and operation stay comfortable. Project navigation rows are at least 40px, and regular padding is at least 8px.
-Do not assume a compact layout because an application is a scientific or engineering tool. Compact is an optional adaptation.
-Controls on the same row share one density. Do not gain density by shrinking body text or compressing line height.
+## 3. Styling
 
-## 3. Layout, spacing, and shape
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C3.1 | E | Griffel in React. | [Specification §5](fluent-ui-refactor-spec.md#5-theme-and-styling-contract) | static |
+| C3.2 | E | Plain CSS ownership. | [Specification §5](fluent-ui-refactor-spec.md#5-theme-and-styling-contract) | static |
+| C3.3 | E | No token-alias layer. | [Specification §5](fluent-ui-refactor-spec.md#5-theme-and-styling-contract) | static |
+| C3.4 | E | Theme tokens and declared scientific color data. | [Specification §5](fluent-ui-refactor-spec.md#5-theme-and-styling-contract) | static |
+| C3.5 | F | Component styling and public slots. | [Styling components](https://github.com/microsoft/fluentui/blob/6f67915833ad9ddcf03655133dd8d9c9f4806579/apps/public-docsite-v9/src/Concepts/StylingComponents.mdx) | review |
+| C3.6 | F | Semantic design tokens. | [Design-tokens](https://fluent2.microsoft.design/design-tokens) | review |
+| C3.7 | E | Document, embed and shadow theme scope. | [Specification §5](fluent-ui-refactor-spec.md#5-theme-and-styling-contract) | browser |
 
-4px is the base layout unit. 2px is only for tight padding, strokes, and indicators. Common spacing is
-4, 8, 12, 16, 20, 24, and 32px. Related controls are 8px apart, field groups are 16px apart, and
-page sections are 24px apart. Cards default to 16px padding, and dialogs to 24px.
+## 4. Size, type and density
 
-| Role | Token | Radius |
-|---|---|---|
-| checkbox | `rounded-checkbox` | 2px |
-| Buttons, inputs, menu items, tooltips | `rounded-control` | 4px |
-| Cards, panels | `rounded-panel` | 8px |
-| Dialogs, overlays | `rounded-overlay` | 8px |
-| Status dots, switch thumbs, avatars | `rounded-full` | circle |
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C4.1 | F | Component sizes and layout. | [Button](https://fluent2.microsoft.design/components/web/react/core/button/usage) · [Layout](https://fluent2.microsoft.design/layout) | review |
+| C4.2 | F | Type ramp, font families and hierarchy. | [Typography](https://fluent2.microsoft.design/typography) | review |
+| C4.3 | F | Support enlargement and reflow. Exercise the screen at 200% zoom and with its supported text-size preference. | [Accessibility](https://fluent2.microsoft.design/accessibility) | browser |
+| C4.4 | O | Every application and embedded host shows only its product icon at the top left. Give the mark the product name as its accessible name and tooltip. The workbench bar has divided groups of icon commands, optional centered underline search, view toggles, Theme and settings. Use Fluent small controls, spacingHorizontalS padding, spacingHorizontalXS gaps and strokeWidthThin dividers. Compare the remaining geometry, including conditional actions, with the product frame. | Owner, 2026-12-02 (mark); 2026-12-01 (layout) · [Workbench - View, step selected](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=105-2) · [Workbench - Dark, 2560 wide](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=114-2) · [Toolbar](https://fluent2.microsoft.design/components/web/react/core/toolbar/usage) | browser, review |
+| C4.6 | O | Match the approved panel and activity rail. Use Body1Strong for panel titles and Caption1Strong for section headings, with counts, units and trailing icon actions in their row. Use the brand stroke for the selected rail action. Take proportions and control sizes from the approved frame. | Owner, 2026-12-01 · [Workbench - View, step selected](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=105-2) · [Workbench - Dark, 2560 wide](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=114-2) · [Design-tokens](https://fluent2.microsoft.design/design-tokens) | browser, review |
 
-Use a 1px border to establish structure. Corner radius must not vary arbitrarily by page. Component overrides should use semantic roles.
-Keep complete table headers, form labels, and reasonable scroll regions. Reflow the layout when width is insufficient.
+## 5. Tasks and controls
 
-## 4. Color and theme
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C5.1 | O | Choose underline for single-value fields, including application-bar search. Use the public appearance property of Input, SearchBox, SpinButton, Select, Combobox, Dropdown and fluent-text-input. Native fluent-dropdown uses transparent. For multiple lines use Textarea or fluent-textarea, filled-darker on colorNeutralBackground1 and filled-lighter on colorNeutralBackground2 or 3. Preserve the component’s own border and focus treatment. Give each field a visible label. Put axis prefixes and units inside the field and the resolved automatic value in its placeholder. Keep panels free of instruction paragraphs. | Owner, 2026-12-01 · underlined text fields and minimal copy · [Workbench - View, step selected](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=105-2) · [Compute - Pair distribution, result](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=109-2) · [Workbench - Command palette](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=112-2) · [Sketch - Figure object selected](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=116-2) · [Pinned Textarea appearances](https://github.com/microsoft/fluentui/blob/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-textarea/stories/src/Textarea/TextareaAppearance.stories.tsx) · [Fluent Web Components](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/web-components/src) | static, browser |
+| C5.2 | O | Show established common commands as icons alone, including open, save, export, undo, redo, add, remove, run, close, view and panel toggles, Theme, settings and tool modes. Buttons in the panels MolVis Stage overlays on the canvas use Fluent’s transparent appearance. Keep visible labels on empty-view actions, dialog footers, menu and palette items, and commands without an established icon. | Owner, 2026-12-02 (Stage overlays); 2026-12-01 (commands) · [Workbench - View, step selected](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=105-2) · [Workbench - Dark, 2560 wide](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=114-2) · [Button](https://fluent2.microsoft.design/components/web/react/core/button/usage) | browser, review |
+| C5.3 | O | An icon tab strip shows icons alone, with each tab’s name in its tooltip and accessible name. A text tab strip uses the documented text presentation. | Owner, 2026-12-01 · icon tabs · [Workbench - View, step selected](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=105-2) · [Compute - Pair distribution, result](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=109-2) · [Tablist](https://fluent2.microsoft.design/components/web/react/core/tablist/usage) | browser |
+| C5.4 | F | Use Nav for navigation, Tree for hierarchy and Breadcrumb for location. | [Nav](https://fluent2.microsoft.design/components/web/react/core/nav/usage) · [Tree](https://fluent2.microsoft.design/components/web/react/core/tree/usage) · [Breadcrumb](https://fluent2.microsoft.design/components/web/react/core/breadcrumb/usage) | review |
+| C5.5 | F | Table and interactive DataGrid. | [table stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-table/stories/src) | review |
+| C5.6 | F | Choose Badge for status, ProgressBar for progress, Spinner or Skeleton for loading and MessageBar for a contextual message. | [Badge](https://fluent2.microsoft.design/components/web/react/core/badge/usage) · [Spinner](https://fluent2.microsoft.design/components/web/react/core/spinner/usage) · [progress stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-progress/stories/src) · [skeleton stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-skeleton/stories/src) · [message-bar stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-message-bar/stories/src) | browser |
+| C5.7 | F | Inspection and decision surfaces. | [Accordion](https://fluent2.microsoft.design/components/web/react/core/accordion/usage) · [Popover](https://fluent2.microsoft.design/components/web/react/core/popover/usage) · [Drawer](https://fluent2.microsoft.design/components/web/react/core/drawer/usage) · [Dialog](https://fluent2.microsoft.design/components/web/react/core/dialog/usage) | review |
+| C5.8 | F | Give icon-only controls an accessible name and show the label in a tooltip on hover and keyboard focus. | [Tooltip](https://fluent2.microsoft.design/components/web/react/core/tooltip/usage) · [Button](https://fluent2.microsoft.design/components/web/react/core/button/usage) | static, browser |
+| C5.10 | O | Match the approved workbench palette. The centered, underline Search commands field opens the list beneath it. Each row has a command and trailing platform keys. Size the field and list to the approved frame using Fluent small controls and spacing tokens. | Owner, 2026-12-01 · underline search · [Workbench - Command palette](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=112-2) · [Searchbox](https://fluent2.microsoft.design/components/web/react/core/searchbox/usage) | browser, review |
 
-All components use semantic slots. Light and dark modes are mapped through the same set of official aliases. **Each product independently owns
-the primary and secondary brand-color families.** Product repositories supply light and dark themes separately. The default scaffold
-uses Fluent Web blue as primary and the official purple palette as secondary. Defaults
-are only a preview baseline for shared components. They do not decide brand color for molexp, molvis, or molhub.
+**C5.1 · F, filled fields.** The owner chose the single-line underline. The textarea surface mapping applies Fluent’s filled examples, extended to the intermediate neutral surface. Keep a persistent visible label, a sufficiently contrasting focus indicator, and at least 4.5:1 for placeholder and value text on the actual fill. [Textarea appearances](https://github.com/microsoft/fluentui/blob/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-textarea/stories/src/Textarea/TextareaAppearance.stories.tsx)
 
-| Role | MolCrafts slot | Official source |
-|---|---|---|
-| App canvas | `background` | `colorNeutralBackground2` |
-| Card and input surfaces | `surface` / `card` | `colorNeutralBackground1` |
-| Overlay surface | `popover` | `colorNeutralBackground1` |
-| Primary text | `foreground` | `colorNeutralForeground1` |
-| Secondary text | `muted-foreground` | `colorNeutralForeground2` |
-| Supporting text | `subtle-foreground` | `colorNeutralForeground3` |
-| Structural border | `border` | `colorNeutralStroke2` |
-| Control border / bottom edge | `input` / `input-bottom` | `colorNeutralStroke1` / `colorNeutralStrokeAccessible` |
-| Primary action | `primary` / `primary-hover` / `primary-pressed` | `colorBrandBackground` family |
-| Selected background / text | `primary-muted` / `primary-muted-foreground` | `colorBrandBackground2` / `colorBrandForeground2` |
-| Link | `primary-link` / `primary-link-hover` | `colorBrandForegroundLink` family |
-| Second brand color | `secondary` / `secondary-muted` / `secondary-muted-foreground` | Default official purple palette; products override independently |
-| Neutral secondary action | `neutral` / `neutral-foreground` | `colorNeutralBackground1` / `colorNeutralForeground1` |
+**C5.1 · E, host implementation.** See the [numeric and color field contract](fluent-ui-refactor-spec.md#numeric-and-color-values) and its [React and native browser checks](../tests/consumer/field-appearance.spec.ts).
 
-Each brand family provides a solid background, hover, pressed, foreground on the solid background, a muted
-background, and muted-foreground. Primary also provides link / link-hover. CSS names all start with
-`--`, for example `--primary-hover` and `--secondary-foreground`. Define states through the full ramp.
-Do not change only one base color and then keep the default blue hover or white text.
+## 6. Icons
 
-Primary carries primary actions, selection, and brand links. Secondary is for supporting brand expression and product
-identity. It does not override semantic colors such as success, failure, and warning. `Button variant="secondary"` still means
-a **neutral secondary action**. It uses neutral slots and is not a second-brand-color button. The old accent / link aliases have been removed. Components use the primary family and primary-link directly.
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C6.1 | E | Official icon packages. | [Specification §1](fluent-ui-refactor-spec.md#1-select-the-upstream-version) | static |
+| C6.2 | F | Regular and filled icon styles. | [Iconography](https://fluent2.microsoft.design/iconography) | review |
 
-Override the complete primary / secondary slots on the product root. Local theme containers use
-`className="mol-product-theme"`. React reads semantic tokens from the current scope directly. Native
-controls bind official camelCase tokens in that scope. Light/dark selectors are maintained by the product. Storybook `Foundations/Product themes` demonstrates two independent light and dark
-color sets. The custom palette there is an example only.
+## 7. Status
 
-Solid brand backgrounds and link text are different roles. They must be mapped separately, especially in dark mode.
-Do not overlay light-theme color values onto the dark theme. Do not write hex or arbitrary alpha
-in components to simulate a selected state. Use the existing hover, pressed, and selected slots.
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C7.1 | F | Describe the object’s status with its domain word. Choose the documented Badge appearance, size and semantic color that convey the meaning. Keep the meaning understandable without color. | [Badge](https://fluent2.microsoft.design/components/web/react/core/badge/usage) · [Content-design](https://fluent2.microsoft.design/content-design) | browser, review |
+| C7.3 | O | Use one short empty-state line in the content frame with at most one action. For no matches, name the filter and offer to clear it. | Owner, 2026-12-01 · minimal copy · [Workbench - Trajectory, no step selected](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=106-2) · [Workbench - No structure](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=107-2) | browser |
+| C7.4 | O | Show a failure once. The first row contains the status icon, one short sentence naming the object and failure, small Details, then Fluent dismiss when applicable. Every host uses one collapsible Fluent Accordion item with its chevron after Details. Opening keeps the first row fixed. The sentence wraps at narrow widths. The second row spans from the sentence’s left edge to the bar’s right padding. Use the bar’s text style for an optional explanation and Caption1 monospace for technical text. Allow selection, wrap unbroken strings and scroll after about eight lines. Use spacingVerticalXS between rows and text blocks, equal top and bottom padding and no empty paragraphs. Keep recovery in its usual application bar or panel and remove stale success claims. | Owner, 2026-12-02 · error presentation · [Accordion](https://fluent2.microsoft.design/components/web/react/core/accordion/usage) · [message-bar stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-message-bar/stories/src) | browser |
 
-## 5. Control states and interaction
+## 8. Accessibility and interaction
 
-Every interactive control must define default, hover, pressed, focus-visible, and disabled.
-Forms also need invalid. Selection controls also need checked/selected/indeterminate.
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C8.1 | X | Scan each catalogued screen and applicable state for WCAG AA in both modes after its content settles. Assert that representative controls and links are present. Resolve incomplete contrast results on the actual rendered content. | [Browser scan](../tests/consumer/axe.ts) · [Accessibility](https://fluent2.microsoft.design/accessibility) | browser |
+| C8.2 | F | Provide keyboard operation, visible keyboard focus and field-specific validation. Keep the label visible and the focus indicator distinguishable. Use the field’s invalid and disabled semantics. For native validation, show the correction beside the named field, announce it, and focus the first invalid input. Verify correction allows commit. | [Field](https://fluent2.microsoft.design/components/web/react/core/field/usage) · [Pinned Textarea appearances](https://github.com/microsoft/fluentui/blob/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-textarea/stories/src/Textarea/TextareaAppearance.stories.tsx) · [Accessibility](https://fluent2.microsoft.design/accessibility) | browser |
+| C8.3 | F | Use the component’s keyboard and focus behavior, including return to the opener when a dialog closes. | [Dialog](https://fluent2.microsoft.design/components/web/react/core/dialog/usage) · [Menu](https://fluent2.microsoft.design/components/web/react/core/menu/usage) | browser |
+| C8.4 | F | Give loading and important status messages an accessible description or announcement appropriate to the component. | [Spinner](https://fluent2.microsoft.design/components/web/react/core/spinner/usage) · [message-bar stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-message-bar/stories/src) | browser |
+| C8.5 | F | Respect reduced-motion preferences when composing motion. | [Reduced-motion story](https://github.com/microsoft/fluentui/blob/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-motion/stories/src/CreatePresenceComponent/CreatePresenceComponentReducedMotion.stories.md) | browser |
+| C8.6 | F | Interface copy, casing and action labels. | [Content-design](https://fluent2.microsoft.design/content-design) · [Button](https://fluent2.microsoft.design/components/web/react/core/button/usage) | review |
+| C8.7 | O | In the approved command palette, place the active shortcut at the end of the row. Use the user’s platform key names. Show a bound icon command’s shortcut with its name in the tooltip and accessible name. | Owner, 2026-12-01 · [Workbench - Command palette](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=112-2) | browser |
 
-- Primary button: solid brand color and white text. Secondary button: a neutral surface and a clear border. Ghost
-  is for toolbars. An action area has one primary button by default.
-- Inputs: a neutral surface, a thin border, and a clearer bottom edge. On focus, the bottom edge uses the brand color.
-- Navigation and tabs: use a line indicator by default. Selection is not conveyed by changing text color alone. When a segmented
-  control is needed, explicitly choose `TabsList variant="default"`.
-- Badges convey status and do not look like clickable buttons. The default is a soft fill. Semantic states use
-  `success` / `warning` / `info` / `destructive`.
-- Dialogs, menus, and popovers keep Radix keyboard interaction, focus management, and dismiss behavior.
-  Close buttons use a full control hit area. Do not shrink the click target to the icon size.
+## 9. Scientific surfaces
 
-## 6. Status semantics
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C9.1 | X | Keep scientific encodings, units, thresholds and export presets stable across themes. Meaningful marks or identifying outlines reach 3:1 against the plot surface in both modes. Keep contrasting paper and ink for a fixed publication palette. | [Chart architecture](chart-architecture.md) | browser |
+| C9.2 | X | Theme scientific chrome, axes, labels and grid from their host or use the ink of the fixed publication surface, including canvas renderers. | [Chart architecture](chart-architecture.md) | browser |
+| C9.3 | X | Give the scientific surface an accessible name and a text or table alternative for chart data. | [Chart architecture](chart-architecture.md) | browser |
 
-The status vocabulary is fixed: draft, ready, queued, running, completed, failed, cancelled,
-cached, warning. Running uses blue, completed uses green, failed uses red, and warning uses
-yellow. These semantic roles must not be rebound by product brand colors.
+## 10. The shared repository
 
-Use a pale background with readable foreground tokens. Status must also have text, and an icon when needed.
-The disabled state uses the official disabled slots. Disabled controls do not fire actions. Validation errors provide text
-and associate the field with `aria-invalid` / `aria-describedby`.
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C10.1 | X | Publish only the scientific and host integrations and conformance entries listed in the specification. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | static |
+| C10.2 | X | Keep entries independently loadable and check each recorded gzip budget before release. | [Release guide](releasing.md) | static |
+| C10.3 | X | Propose a shared domain model or host integration when at least two real products need it. Each product owns its composition. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | review |
 
-## 7. Elevation and motion
+## 11. Verification
 
-| Level | Utility | Fluent token |
-|---|---|---|
-| Ordinary canvas, divided regions | no shadow | surface and border |
-| Card | `shadow-card` | `shadow4` |
-| Menu, popover, tooltip | `shadow-popup` | `shadow8` |
-| Dialog, sheet | `shadow-overlay` | `shadow64` |
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C11.1 | O | Obtain owner approval of a design frame before implementing a visual change. Compare the built product with that frame at the same state, theme and viewport. Record captures and differences at 1440 × 900 light and 2560 × 1291 dark, including the applicable populated, empty, filtered, failed and overlay states. | Owner, 2026-12-01 · design before code · [MolVis](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=43-2) design draft, including [Workbench - View, step selected](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=105-2) and [Workbench - Dark, 2560 wide](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=114-2) | review, browser |
 
-Shadows are composed of ambient and key layers. Dark mode uses the official darker shadow colors.
-Do not stack the same large shadow on every region. Dialog backdrops use `overlay-scrim`.
+## 12. Amendment
 
-Hover/pressed is 100ms, overlay enter is 150ms, and sheet is 200ms. Interaction color uses the official
-`curveEasyEase`. Enter/exit uses the official decelerate/accelerate curves. Overlays use only slight scale
-and opacity, not bounce. Respect `prefers-reduced-motion`. When motion is reduced,
-turn off overlay, accordion, and spinner animation. Loading is still expressed with visible text.
-
-## 8. Icons, content, and accessibility
-
-Use the official Microsoft **`@fluentui/react-icons`** throughout. This check pins the latest published version
-**2.0.344**. Action icons default to `Regular`, at 16 / 20 / 24px. Use the matching `Filled` when a selected state
-or status dot truly needs it, and keep the same size and visual weight in one context.
-Do not mix Lucide, emoji, or other icon libraries. Components in the Registry that use icons declare this dependency.
-
-**Icon-only buttons are preferred over buttons with text.** Toolbars, panel actions, and familiar add/search/settings/
-close actions default to `Button size="icon"` (`icon-sm` in compact contexts). Every button
-must have an accurate `aria-label`. The icon is `aria-hidden`, and a Tooltip provides a visible
-explanation. The Tooltip must appear on both hover and keyboard focus, and cannot be the only accessible name.
-Icon size and button hit area are defined separately. Touch hit areas are at least 44px.
-
-Keep text for actions a familiar icon cannot express, for destructive confirmations, and for form submits that need a clear outcome,
-such as “Delete permanently”, “Save changes”, and “Cancel”. Icon-only is the preferred rule, not at the cost of understandability.
-
-Normal body contrast is at least 4.5:1, and large text at least 3:1. Discernible control boundaries and focus indicators
-are at least 3:1. Keyboard focus uses the inner and outer two-tone indicator of `.mol-focus`. High-contrast systems
-use system colors. Every behavior can be completed with the keyboard, and focus returns to the trigger control.
-
-Copy uses explicit actions and objects. Help explains what the user can accomplish. Errors explain how to
-recover. Type, theme, and opacity cannot be the only encoding of information.
-
-## 9. Authority files and generation
-
-| File | Responsibility |
-|---|---|
-| `scripts/build-design-tokens.mjs` | Pinned official reference input → MolCrafts-owned semantic mapping |
-| `fluent-theme.css` | Generated light/dark surfaces, action colors, and focus colors |
-| `fluent-foundation.css` | Generated shared state, motion, and shadow colors |
-| `constitution-theme.css` | Generated type, radii, and control sizes |
-| `constitution-base.css` | Shared behavior, soft status backgrounds, focus, animation, and shadow structure |
-| `packages/tokens/src/tokens.css` | Tailwind semantic mapping |
-| Storybook `Foundations/Constitution` | An interactive visual reference |
-| Storybook `Foundations/Product themes` | Product primary / secondary color sets, isolated from neutral and status colors |
-
-Run `pnpm build:tokens` to update generated files. Shared source lives in `packages/tokens/src`.
-The plain CSS runtime and the Tailwind integration are built as different entries. React CSS is compiled by `pnpm build:ui`.
-CI checks that generated output matches the committed files. Do not edit the three generated files by hand.
-
-When updating the official version, pin a specific `@fluentui/react-theme` version, regenerate,
-check light and dark themes and component interaction, and record the version and date. Do not use a floating `latest` dependency.
-
-## 10. Product integration and change acceptance
-
-React consumers import `@molcrafts/ui/styles.css`, which includes the default tokens, compiled utilities, and
-preflight, without scanning library source. Framework-agnostic CSS uses `@molcrafts/ui-tokens/runtime.css`.
-An application's own Tailwind utilities may use `@molcrafts/ui-tokens/tailwind.css`.
-The product supplies complete primary / secondary brand families. Neutral actions use neutral. Status colors stay independent.
-The user requires no backward compatibility. Old src paths, a separate public constitution CSS entry, accent/link
-aliases, stock radius aliases, product-private cn extensions, and the source-sync workflow have all been removed.
-Products migrate directly to the new entries. The concrete list is in [the migration notes](workspace-migration.md).
-
-The default visual stays on the existing Fluent 2 baseline: 4px control radius, 14px control text, 40px default controls and 48px large controls,
-8px panels/dialogs, soft status badges, and line tabs. API ownership continues to land in batches per the roadmap.
-
-PR acceptance: typecheck, regenerate tokens, regenerate the registry, and a Storybook build;
-light/dark mode and high-contrast mode; keyboard focus, dialog dismiss, form errors, loading, and empty states;
-body and status contrast; check at least once on desktop and on a narrow viewport.
-Also check the light and dark states of both brand families, the name/Tooltip/keyboard operation of icon-only buttons, and
-that neutral secondary actions and semantic status colors stay consistent after the product palette changes.
-
-The Registry provides only package-style integration and composition examples. It no longer distributes core source. Packages declare icon dependencies explicitly.
-When a product uses official icons itself, it must also declare them in the product dependencies.
-
-Actual migration of each product's pages is done in a separate product PR. This repository provides the shared baseline and the migration contract.
-
-## 11. Web Components under the same governance
-
-`packages/web-components` is the framework-agnostic shared entry, based on the latest stable official
-`@fluentui/web-components` **3.1.3** at the time of the check. React and Web Components follow the same constitution,
-primary / secondary color sets, neutral secondary actions, Fluent icons, and accessibility rules.
-
-Web Components use plain CSS and the official camelCase token mapping. Product color sets must
-be able to inherit into the Shadow DOM. Consumers are not required to configure Tailwind. Icons use the official
-`@fluentui/svg-icons` **1.1.344**, keeping the same Regular visual language as the React icons.
-Reduced motion must take effect inside the Shadow DOM. It cannot be applied only by changing host-page styles.
-
-Component scope is managed by `components.json`. Generate types, the registry, and the Custom Elements
-Manifest. Rslib/Rspack builds ESM and a standalone browser bundle. A new component should update the manifest, the docs,
-Storybook, and browser verification. Thirteen official tags are managed at this stage. Unmanaged components must not be claimed to have reached functional parity with the
-React registry. The public API follows native events, attributes, and official slots/parts.
-
-Acceptance also covers standalone consumption from plain HTML, async repeated registration, keyboard operation and Tooltip,
-disabled, native form submit, brand color and light/dark, high contrast, and reduced motion. Framework integration and SSR
-constraints are in [the Web Components docs](../packages/web-components/README.md).
-
-## Runtime contract (P2)
-
-CSS Custom Properties are the runtime source of truth. Tailwind only maps that same contract.
-The full list is in [the token catalog](token-catalog.md). Theme API and scope rules are in
-[theming](theming.md). Remaining component-style work is in [the style audit](style-audit.md).
-React uses ThemeScope to manage mode, the complete brand, and overlay targets. Native components use the same
-`data-mol-theme` mode. An explicit nested mode resets the defaults. The product must pass the brand for the corresponding mode.
-An upstream reference-version change must review owned mappings and visual differences. A new version is not applied automatically.
+| Clause | Class | Application | Source | Verification |
+| --- | --- | --- | --- | --- |
+| C12 | X | Amend the clause, source, applicable executable check and dated version together. Follow C11.1 for a visual change. Correct a conflict with upstream guidance here and in the check. | [Specification §6](fluent-ui-refactor-spec.md#6-delivery-and-acceptance) | review |

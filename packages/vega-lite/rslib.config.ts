@@ -16,7 +16,7 @@ export default defineConfig({
       id: "browser",
       format: "esm",
       bundle: true,
-      source: { entry: { browser: "./src/browser.ts" } },
+      source: { entry: { browser: "./src/browser/browser.ts" } },
       output: {
         target: "web",
         autoExternal: false,

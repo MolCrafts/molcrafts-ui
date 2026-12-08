@@ -1,9 +1,9 @@
 {
   "name": "@molcrafts/ui-vega",
-  "version": "0.1.0-alpha.1",
+  "version": "0.2.0-alpha.0",
   "type": "module",
   "description": "Optional MolCrafts vega React chart adapter",
-  "license": "MIT",
+  "license": "BSD-3-Clause",
   "files": [
     "dist",
     "README.md",
@@ -28,10 +28,11 @@
   },
   "sideEffects": false,
   "dependencies": {
-    "@molcrafts/ui-tokens": "workspace:*",
+    "@molcrafts/ui": "workspace:*",
     "vega": "6.4.0"
   },
   "peerDependencies": {
+    "@fluentui/react-components": "^9.75.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -39,9 +40,9 @@
     "@rslib/core": "1.0.3",
     "@rsbuild/plugin-react": "2.1.1",
     "@types/react": "19.2.18",
-    "@types/react-dom": "19.2.4",
     "react": "19.2.8",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@fluentui/react-components": "9.75.3"
   },
   "scripts": {
     "build": "rslib build",

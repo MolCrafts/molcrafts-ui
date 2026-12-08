@@ -1,25 +1,26 @@
 import assert from "node:assert/strict";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
-const root = fileURLToPath(new URL("../", import.meta.url));
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { checksums, output, readArchives } from "./release-artifacts.mjs";
+import plan from "../release/plan.json" with { type: "json" };
+
 assert.ok(process.argv[2], "Supply a consumer artifact destination");
-const output = resolve(process.argv[2]);
-const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
-assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim(), "", "Commit and validate the producer before exporting");
-const report = JSON.parse(await readFile(join(root, "release-artifacts/report.json"), "utf8"));
-assert.equal(report.gitCommit, commit); assert.equal(report.workingTreeDirty, false);
-await mkdir(output, { recursive: true });
-const names = new Set(["@molcrafts/ui", "@molcrafts/ui-tokens", "@molcrafts/ui-vega", "@molcrafts/ui-vega-lite"]);
-const packages = [];
-for (const pkg of report.packages.filter(pkg => names.has(pkg.name))) {
-  const source = join(root, "release-artifacts", pkg.file);
-  assert.equal(createHash("sha256").update(await readFile(source)).digest("hex"), pkg.sha256);
-  await cp(source, join(output, pkg.file));
-  packages.push({ name: pkg.name, version: pkg.version, file: pkg.file, sha256: pkg.sha256 });
-}
-assert.equal(packages.length, names.size);
-await writeFile(join(output, "provenance.json"), JSON.stringify({ mode: "unpublished-fixed-package-artifacts", repository: "https://github.com/MolCrafts/molcrafts-ui", commit, packages }, null, 2) + "\n");
-console.log(`Exported four immutable package artifacts at producer ${commit}. No publishing or downstream source mutation.`);
+const destination = resolve(process.argv[2]);
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const report = JSON.parse(await readFile(join(output, "report.json"), "utf8"));
+const commit = git("rev-parse", "HEAD");
+assert.equal(git("status", "--porcelain"), "", "Export requires a committed producer");
+assert.equal(report.gitCommit, commit);
+assert.equal(report.workingTreeDirty, false);
+const archives = await readArchives();
+const metadata = ({ name, version, file, sha256 }) => ({ name, version, file, sha256 });
+const packages = archives.map(metadata);
+assert.deepEqual(report.packages.map(metadata), packages);
+
+await mkdir(destination, { recursive: true });
+for (const { file, bytes } of archives) await writeFile(join(destination, file), bytes);
+await writeFile(join(destination, "SHA256SUMS"), checksums(packages));
+const provenance = { repository: plan.repository, commit, packages };
+await writeFile(join(destination, "provenance.json"), JSON.stringify(provenance, null, 2) + "\n");
+console.log(`Exported ${packages.length} checksummed archives from commit ${commit}.`);
