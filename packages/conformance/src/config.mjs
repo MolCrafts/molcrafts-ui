@@ -115,7 +115,10 @@ async function localFile(root, from, specifier, extensions) {
   }
 }
 
-export async function checkAliases(root) {
+export async function checkAliases(projectRoot) {
+  // Followed files are compared by real path (see localFile), so the root is too:
+  // a project under a symlinked directory (macOS's tmpdir) stays inside itself.
+  const root = await realpath(projectRoot);
   const findings = [];
   const inspected = new Set();
   const tools = new Map();

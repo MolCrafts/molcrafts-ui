@@ -1,7 +1,7 @@
 // C10.1 and C10.2. Audit what pnpm actually packs, including lazy imports.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile, glob } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile, glob } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -29,7 +29,8 @@ export async function verifyPackages(updateSizeBudget = false) {
   assert.deepEqual(plan.packages.map(pkg => pkg.name).sort(), packages);
   const budgets = {};
   const budgetFile = "release/size-budget.json";
-  const temp = await mkdtemp(join(tmpdir(), "molcrafts-entries-"));
+  // The real path: esbuild reports inputs by it, and macOS's tmpdir is a symlink.
+  const temp = await realpath(await mkdtemp(join(tmpdir(), "molcrafts-entries-")));
   const entries = new Map();
   const reachable = new Set();
   const packedFiles = [];
