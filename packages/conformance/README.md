@@ -4,9 +4,14 @@ Checks a UI source tree against the static clauses of the
 [MolCrafts choices within Fluent UI](../../docs/design-constitution.md). It reads the official token names from the Fluent packages
 installed for the checked tree, so the list always matches the version in use.
 
+A development tool, not published to npm. Run it from a molcrafts-ui checkout
+(after `pnpm install` there), for example from a product beside it:
+
 ```sh
-molcrafts-ui-conformance [ui-conformance.json ...]
+node ../molcrafts-ui/packages/conformance/src/cli.mjs [ui-conformance.json ...]
 ```
+
+Inside this workspace, `pnpm exec molcrafts-ui-conformance` runs the same command.
 
 The Node API exports `check(configPath)`, which returns a promise for `{ findings }`. Each finding contains `rule`, `file`, `line` and `message`.
 

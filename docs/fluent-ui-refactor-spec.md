@@ -38,7 +38,7 @@ The tokens package’s official `latest` itself carries an alpha suffix. The nat
 | `@molcrafts/ui/workflow` | Retire. No product imports it: Molab owns its FlowGram canvas. |
 | `@molcrafts/ui-markdown` | Retire the unpublished package. Its one consumer, Molab, already builds from its own copy of the renderer and owns it from here on. |
 | Vega and Vega-Lite packages | Keep view/export lifecycle, scientific encodings and the chart element. Interface colors are read from the Fluent theme around the chart. Publication presets stay with the chart engine. Optional entry points remain, so an HTML chart host loads only its required engines. Their own markup is styled with Griffel and tokens, and they need no stylesheet from the host. |
-| New: `@molcrafts/ui-conformance` | A Node command that checks a UI source tree against the static clauses of the constitution. Every MolCrafts UI repository runs it in its local hooks and CI. |
+| New: `@molcrafts/ui-conformance` | A Node command that checks a UI source tree against the static clauses of the constitution. Every MolCrafts UI repository runs it in its local hooks and CI from a molcrafts-ui checkout. A private development tool, never published to npm (decided 2026-12-08). |
 
 **C1.3, C1.5.** The retired module list in the conformance command applies to imports, dependencies, TypeScript paths and build or test aliases. Declare each specialist UI library with its purpose.
 

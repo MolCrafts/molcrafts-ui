@@ -72,10 +72,13 @@ try {
     const sentence = "Could not open measurements.csv.";
     assert.ok(renderToStaticMarkup(createElement(ErrorBar, { sentence, explanation: "Missing column." })).includes(sentence));
   `], { cwd: temp, stdio: "inherit" });
-  for (const args of [["exec", "tsc", "--noEmit"], ["build"], ["exec", "molcrafts-ui-conformance"]]) {
+  for (const args of [["exec", "tsc", "--noEmit"], ["build"]]) {
     execFileSync("pnpm", args, { cwd: temp, stdio: "inherit" });
   }
-  console.log("Independent consumer passed types, Rsbuild and conformance using the four checksummed archives.");
+  // The checker is a development tool run from this repository, as downstream projects run it.
+  const checker = new URL("../packages/conformance/src/cli.mjs", import.meta.url);
+  execFileSync(process.execPath, [checker.pathname, join(temp, "ui-conformance.json")], { stdio: "inherit" });
+  console.log(`Independent consumer passed types, Rsbuild and conformance using the ${packages.length} checksummed archives.`);
 } finally {
   server.close();
   await rm(temp, { recursive: true, force: true });
