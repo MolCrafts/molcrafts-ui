@@ -6,8 +6,7 @@
     [
       "@molcrafts/ui",
       "@molcrafts/ui-vega",
-      "@molcrafts/ui-vega-lite",
-      "@molcrafts/ui-conformance"
+      "@molcrafts/ui-vega-lite"
     ]
   ],
   "linked": [],

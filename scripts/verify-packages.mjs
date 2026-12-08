@@ -15,7 +15,6 @@ const surface = {
   "@molcrafts/ui": { "./preview": esm("preview/mount"), "./shadow": esm("shadow/index"), "./react-error": esm("error/react"), "./native-error": esm("error/native") },
   "@molcrafts/ui-vega": { ".": esm("index"), "./preset": esm("scienceplots"), "./view": esm("render") },
   "@molcrafts/ui-vega-lite": { ".": esm("index"), "./element": esm("element"), "./browser.js": "./dist/browser/browser.js" },
-  "@molcrafts/ui-conformance": { ".": "./src/index.mjs" },
 };
 const plan = JSON.parse(await readFile("release/plan.json", "utf8"));
 function checkImport(specifier) {
@@ -24,7 +23,11 @@ function checkImport(specifier) {
 export async function verifyPackages(updateSizeBudget = false) {
   const archives = [];
   const packages = [];
-  for await (const file of glob("packages/*/package.json")) packages.push(JSON.parse(await readFile(file, "utf8")).name);
+  // Private workspace packages (the conformance checker) are development tools, never published.
+  for await (const file of glob("packages/*/package.json")) {
+    const manifest = JSON.parse(await readFile(file, "utf8"));
+    if (!manifest.private) packages.push(manifest.name);
+  }
   assert.deepEqual(packages.sort(), Object.keys(surface).sort());
   assert.deepEqual(plan.packages.map(pkg => pkg.name).sort(), packages);
   const budgets = {};
@@ -45,11 +48,10 @@ export async function verifyPackages(updateSizeBudget = false) {
       });
     },
   };
-  async function bundle(key, entry, node = false) {
-    // Node built-ins are host APIs for the conformance command.
+  async function bundle(key, entry) {
     const result = await build({
       entryPoints: [entry], platform: "browser", format: "esm", target: "es2022",
-      bundle: true, minify: true, write: false, metafile: true, external: node ? [...peers, "node:*"] : peers, plugins: [audit],
+      bundle: true, minify: true, write: false, metafile: true, external: peers, plugins: [audit],
       define: { "process.env.NODE_ENV": '"production"' },
     });
     for (const file of Object.keys(result.metafile.inputs)) {
@@ -111,7 +113,7 @@ export async function verifyPackages(updateSizeBudget = false) {
         if (dependency !== "@molcrafts/ui") checkImport(dependency);
       }
       const bin = manifest.bin ?? {};
-      assert.deepEqual(Object.keys(bin), name === "@molcrafts/ui-conformance" ? ["molcrafts-ui-conformance"] : []);
+      assert.deepEqual(Object.keys(bin), []);
       const publicEntries = [...Object.entries(manifest.exports).map(([key, target]) => [name + key.slice(1), target]), ...Object.entries(bin)];
       for (const [key, target] of publicEntries) {
         if (typeof target !== "string") assert.deepEqual(Object.keys(target).sort(), ["import", "types"]);
@@ -127,7 +129,7 @@ export async function verifyPackages(updateSizeBudget = false) {
         const path = join(file.parentPath, file.name);
         const local = relative(packed, path);
         if (/^(LICENSE|README.md|NOTICE.md|THIRD_PARTY_NOTICES.md|CHANGELOG.md|package.json)$/.test(local)) continue;
-        assert.match(local, name === "@molcrafts/ui-conformance" ? /^src\/.+\.mjs$/ : /^dist\/.+\.(js|d\.ts)$/);
+        assert.match(local, /^dist\/.+\.(js|d\.ts)$/);
         if (name === "@molcrafts/ui") assert.match(local, /^dist\/(error|preview|shadow)\//);
         packedFiles.push(path);
         if (local.endsWith(".d.ts")) {
@@ -140,7 +142,7 @@ export async function verifyPackages(updateSizeBudget = false) {
       await symlink(resolve(directory, "node_modules"), join(dir, "node_modules"), "dir");
     }
     for (const [key, entry] of entries) {
-      budgets[key] = await bundle(key, entry, key === "@molcrafts/ui-conformance" || key === "molcrafts-ui-conformance");
+      budgets[key] = await bundle(key, entry);
     }
     // Rslib has already linked the browser distribution. Check the graph before
     // that link too, while the third-party package names are still observable.

@@ -1,9 +1,8 @@
 # Where molcrafts-ui publishes (molcrafts-ci release contract). release.yml
-# uploads the four audited tarballs to npm, then records the GitHub Release.
+# uploads the three audited tarballs to npm, then records the GitHub Release.
 [npm]
 packages = [
   "@molcrafts/ui",
-  "@molcrafts/ui-conformance",
   "@molcrafts/ui-vega",
   "@molcrafts/ui-vega-lite",
 ]

@@ -14,6 +14,6 @@ mol_project:
 
 # MolCrafts UI
 
-Read [AGENTS.md](AGENTS.md) for repository rules, validation commands and CI conventions. The [design record](docs/design-constitution.md) applies Fluent guidance. The [refactor specification](docs/fluent-ui-refactor-spec.md) defines the four scientific integration, host and conformance packages. Common controls come from Fluent. Product teams own feature UI and validate their migrations.
+Read [AGENTS.md](AGENTS.md) for repository rules, validation commands and CI conventions. The [design record](docs/design-constitution.md) applies Fluent guidance. The [refactor specification](docs/fluent-ui-refactor-spec.md) defines the three published scientific integration and host packages and the private conformance checker. Common controls come from Fluent. Product teams own feature UI and validate their migrations.
 
 Local release preparation uses the [release guide](docs/releasing.md). Publishing and external changes require separate authorization.
