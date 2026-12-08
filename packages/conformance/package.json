@@ -1,16 +1,10 @@
 {
   "name": "@molcrafts/ui-conformance",
   "version": "0.2.0-alpha.0",
+  "private": true,
   "type": "module",
-  "description": "Checks a MolCrafts UI source tree against the static clauses of the Fluent UI constitution",
+  "description": "Development tool: checks a MolCrafts UI source tree against the static clauses of the Fluent UI constitution. Not published; run it from this repository.",
   "license": "BSD-3-Clause",
-  "files": [
-    "src",
-    "README.md",
-    "LICENSE",
-    "THIRD_PARTY_NOTICES.md",
-    "CHANGELOG.md"
-  ],
   "bin": {
     "molcrafts-ui-conformance": "./src/cli.mjs"
   },
@@ -27,14 +21,6 @@
     "type": "git",
     "url": "git+https://github.com/MolCrafts/molcrafts-ui.git",
     "directory": "packages/conformance"
-  },
-  "homepage": "https://github.com/MolCrafts/molcrafts-ui#readme",
-  "bugs": {
-    "url": "https://github.com/MolCrafts/molcrafts-ui/issues"
-  },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
     "@babel/parser": "7.29.9",

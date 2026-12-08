@@ -4,10 +4,11 @@
 [![npm](https://img.shields.io/npm/v/@molcrafts/ui?label=npm)](https://www.npmjs.com/package/@molcrafts/ui)
 [![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
-MolCrafts UI is a set of four npm packages shared by the MolCrafts front ends:
-a Vega chart viewer, a Vega-Lite compiler with an HTML chart element, host
-integrations for viewers that are embedded in another page, and a static
-checker for user-interface source trees. It is written in TypeScript on top of
+MolCrafts UI is a set of three npm packages shared by the MolCrafts front ends:
+a Vega chart viewer, a Vega-Lite compiler with an HTML chart element, and host
+integrations for viewers that are embedded in another page. The repository
+also holds a static checker for user-interface source trees, a development
+tool that products run from a checkout and that is not published. It is written in TypeScript on top of
 Microsoft Fluent UI, with `@fluentui/react-components` for React hosts and
 `@fluentui/web-components` for native ones. The packages are used as ES modules
 in a React application, as a custom element on a static page, and as a Node
@@ -36,7 +37,6 @@ migrating.
 | `@molcrafts/ui` | React and React DOM 18 or 19, `@fluentui/react-components` ≥ 9.75.3, `@fluentui/react-icons` ≥ 2.0.347 |
 | `@molcrafts/ui-vega` | React and React DOM 19, `@fluentui/react-components` ≥ 9.75.3 |
 | `@molcrafts/ui-vega-lite` | React and React DOM 19, `@fluentui/react-components` ≥ 9.75.3 |
-| `@molcrafts/ui-conformance` | Node.js ≥ 20 |
 
 The packages are ES modules and are released together under one version
 number. The peer dependencies of `@molcrafts/ui` are optional, because its
@@ -44,7 +44,7 @@ number. The peer dependencies of `@molcrafts/ui` are optional, because its
 
 The npm registry holds the 0.1.0-alpha releases of `@molcrafts/ui`,
 `@molcrafts/ui-vega` and `@molcrafts/ui-vega-lite`, whose interface predates
-the one described here, and does not yet hold `@molcrafts/ui-conformance`.
+the one described here.
 Until 0.2.0 is published, a product takes the packages as tarballs built from
 a checkout:
 
@@ -53,7 +53,7 @@ pnpm prepare:release
 node scripts/export-consumer-artifacts.mjs /path/to/product/vendor
 ```
 
-`pnpm prepare:release` builds and audits the four archives and writes them,
+`pnpm prepare:release` builds and audits the three archives and writes them,
 with `SHA256SUMS` and a report of their contents, to
 `release-artifacts/packages/`. The export script copies the archives, the
 checksums and the commit they were built from into the given directory, and
@@ -75,7 +75,7 @@ pnpm test:ui
 pnpm verify:packages
 ```
 
-`pnpm typecheck` builds the four packages before it checks them, and the
+`pnpm typecheck` builds the three packages before it checks them, and the
 later commands read those builds. `pnpm verify:packages` audits the built
 archives, their entry graphs and gzip size budgets, and runs the conformance
 checks. `pnpm storybook` serves the example of every public entry under the
@@ -120,11 +120,13 @@ element, here drawn with the `molplot` publication preset:
 ```
 
 A source tree is checked against the recorded Fluent choices by naming its
-configuration file; the command prints one line per finding and exits with
-status 1 if there is any:
+configuration file; the checker prints one line per finding and exits with
+status 1 if there is any. It runs from a molcrafts-ui checkout beside the
+product (in CI, a second checkout of this repository), after `pnpm install`
+there:
 
 ```bash
-molcrafts-ui-conformance packages/ui/ui-conformance.json
+node ../molcrafts-ui/packages/conformance/src/cli.mjs packages/ui/ui-conformance.json
 ```
 
 ## Capabilities
@@ -174,9 +176,10 @@ molcrafts-ui-conformance packages/ui/ui-conformance.json
     `openFile()`
   - Browser bundle (`/browser.js`): registers the element when loaded on a
     static page
-- Conformance checking: `@molcrafts/ui-conformance`
-  - Interfaces: the `molcrafts-ui-conformance` command and the Node function
-    `check(configPath)`
+- Conformance checking (development tool in `packages/conformance`, not
+  published)
+  - Interfaces: the command `packages/conformance/src/cli.mjs` and the Node
+    function `check(configPath)`
   - Configuration: one `ui-conformance.json` per UI root, for a `react` or a
     `native` host
   - Controls and imports: plain form controls and control libraries other
@@ -192,17 +195,18 @@ molcrafts-ui-conformance packages/ui/ui-conformance.json
     a tooltip or accessible name (C5.8), icon sets other than the Fluent icons
     (C6.1)
 
-The chart packages are optional: `@molcrafts/ui` and
-`@molcrafts/ui-conformance` depend on no plotting engine, and
+The chart packages are optional: `@molcrafts/ui` and the conformance checker
+depend on no plotting engine, and
 `@molcrafts/ui-vega` does not depend on the Vega-Lite compiler.
 
 ## Documentation
 
 - Package references for [`@molcrafts/ui`](packages/ui/README.md),
   [`@molcrafts/ui-vega`](packages/vega/README.md),
-  [`@molcrafts/ui-vega-lite`](packages/vega-lite/README.md) and
-  [`@molcrafts/ui-conformance`](packages/conformance/README.md): the contract
-  of each public entry, and the configuration and rules of the checker
+  [`@molcrafts/ui-vega-lite`](packages/vega-lite/README.md): the contract of
+  each public entry
+- [Conformance checker](packages/conformance/README.md): its configuration and
+  rules
 - [MolCrafts choices within Fluent UI](docs/design-constitution.md): the
   numbered clauses that record the design decisions and how each is verified
 - [Fluent UI refactor specification](docs/fluent-ui-refactor-spec.md): the
@@ -224,8 +228,8 @@ The chart packages are optional: `@molcrafts/ui` and
   the publication presets
 - [`packages/vega-lite`](packages/vega-lite): `@molcrafts/ui-vega-lite`, the
   Vega-Lite compiler, viewer and chart element
-- [`packages/conformance`](packages/conformance): `@molcrafts/ui-conformance`,
-  the static checker
+- [`packages/conformance`](packages/conformance): the static checker, a
+  private development tool
 - [`apps/storybook`](apps/storybook): The private Storybook application
 - [`tests`](tests): Node unit tests, the consumer fixture application and the
   Playwright suites for the fixture and for Storybook

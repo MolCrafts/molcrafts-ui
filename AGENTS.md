@@ -4,7 +4,7 @@ Use [MolCrafts choices within Fluent UI](docs/design-constitution.md) and [refac
 
 ## Architecture and design
 
-- Use the pnpm workspace, TypeScript, React, Rslib for packages and Rsbuild for apps and Storybook. The four packages and their public entries are listed under [Capabilities in the README](README.md#capabilities).
+- Use the pnpm workspace, TypeScript, React, Rslib for packages and Rsbuild for apps and Storybook. The three published packages, their public entries and the private conformance checker are listed under [Capabilities in the README](README.md#capabilities).
 - Products import common controls, official themes, icons and Griffel styling APIs from Microsoft. Pin direct Fluent dependencies as the specification describes and preserve host peer resolution. Product teams own their private feature compositions and specialist interactions.
 - Keep the embedded preview's imperative lifecycle and the shadow host's styles, portals and keyboard focus in their root. Register native chart elements on the client. Chart engines are optional. The Lite compiler reuses the Vega viewer. See [chart architecture](docs/chart-architecture.md).
 - Check the existing implementation, public types and story before editing. Document behavior, keyboard and lifecycle contracts, and public extension points. Use documented Fluent sizes and spacing, the sans stack for numeric readings, and monospace for code, paths and identifiers. Icon-only actions need accessible names and visible help.

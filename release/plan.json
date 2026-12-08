@@ -15,10 +15,6 @@
     {
       "directory": "packages/vega-lite",
       "name": "@molcrafts/ui-vega-lite"
-    },
-    {
-      "directory": "packages/conformance",
-      "name": "@molcrafts/ui-conformance"
     }
   ],
   "remaining": [
