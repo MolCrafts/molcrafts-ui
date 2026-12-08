@@ -1,39 +1,113 @@
 # @molcrafts/ui-vega-lite
 
-Optional Vega-Lite compiler adapter. MIT. Depends on the single
-`@molcrafts/ui-vega` Viewer and Vega-Lite, not a second renderer or vega-embed.
-The compiler is loaded asynchronously; native Vega consumers never import this package.
+`@molcrafts/ui-vega-lite` is the Vega-Lite package of
+[MolCrafts UI](../../README.md). It compiles a Vega-Lite specification to Vega
+and draws the result with the viewer of
+[`@molcrafts/ui-vega`](../vega/README.md); it contains no renderer of its own
+and does not use vega-embed. It also defines `<molcrafts-chart>`, the custom
+element that draws a chart on a page without React, and builds the browser
+bundle that registers it.
+
+The package depends on `vega-lite`, on `@molcrafts/ui-vega` for the viewer, the
+framework-independent view and the publication presets, and on `@molcrafts/ui`
+for the native error bar. A host that draws only Vega specifications imports
+`@molcrafts/ui-vega` alone and does not load the compiler. Requirements,
+installation, the build and the other packages are described in the
+[root README](../../README.md).
+
+## Entries
+
+- `@molcrafts/ui-vega-lite`
+  - `compileVegaLite(spec)`: returns a promise for the compiled Vega
+    specification; `vega-lite` is imported on the first call
+  - `VegaLiteView`: the React viewer. `spec` is a Vega-Lite top-level
+    specification or a function of the host theme that returns one; every
+    other property, the ref and the loading, empty and error states are those
+    of `VegaView`
+  - `VegaLiteSpec`: the Vega-Lite `TopLevelSpec` type
+- `@molcrafts/ui-vega-lite/element`
+  - `defineMolcraftsChart()`: registers `<molcrafts-chart>`. It is idempotent
+    and does nothing where `customElements` is absent, so the module can be
+    imported during server rendering
+- `@molcrafts/ui-vega-lite/browser.js`
+  - A bundled module that calls `defineMolcraftsChart()` when loaded. It is
+    deployed together with the sibling chunks in `dist/browser/`
+
+## Viewer
+
+`VegaLiteView` merges the chart defaults of the host Fluent theme under the
+`config` of the specification, so the axis, legend and title settings of the
+author take precedence, and compiles again when the inherited theme changes.
+Signal and data names are those of the compiled Vega specification: data that
+is updated from outside needs a named source data set, and signal names are
+read from the compiled specification before subscribing.
 
 ```tsx
 import { VegaLiteView } from "@molcrafts/ui-vega-lite";
-<VegaLiteView label="Measurements" description="Three observed values."
-  spec={{ data: { values: [{ x: 1, y: 2 }] }, mark: "point",
-    encoding: { x: { field: "x", type: "quantitative" }, y: { field: "y", type: "quantitative" } } }} />;
+
+<VegaLiteView
+  label="Measurements"
+  description="Three observed values."
+  spec={{
+    data: { values: [{ x: 1, y: 2 }, { x: 2, y: 4 }, { x: 3, y: 1 }] },
+    mark: "point",
+    encoding: {
+      x: { field: "x", type: "quantitative" },
+      y: { field: "y", type: "quantitative" },
+    },
+  }}
+/>;
 ```
 
-Accepts official TopLevelSpec or stable theme-to-spec factory. `compileVegaLite(spec)`
-returns the official Vega spec asynchronously. Viewer props, refs, signals, named data,
-export and fallback behavior reuse the Vega viewer. For a themed factory compilation runs
-again when the inherited theme changes; no additional IR or scientific editor model.
-Signal/data names are those of the compiled Vega spec; use named source datasets if
-updating data externally, and inspect compiled signals before subscribing.
+Importing the package from a lazily loaded route or component keeps the
+compiler out of the entry bundle of the host; splitting the npm packages does
+not do that by itself.
 
-Import either adapter at a route/component lazy boundary in Rsbuild/Rspack. Merely
-splitting npm packages does not ensure smaller entry bundles: verify the native Vega
-route and core UI entry exclude the compiler. Figure editing, selection semantics,
-Artist Tree, property inspectors and Undo/Redo belong to MolPlot. CI record mappings
-belong to CI; Molab can use this package without importing MolPlot.
+## Chart element
 
-`<molcrafts-chart>` is the non-React element for static pages. Load `browser.js`
-with its sibling chunks, or call `defineMolcraftsChart()` from the `/element` entry on the client. It reads a Vega-Lite JSON script, and `preset="molplot"`
-applies the scienceplots snapshot from `@molcrafts/ui-vega/preset`. `VegaLiteView`
-receives the host Fluent theme. Publication marks and print ink stay on the preset’s light paper in both host modes. An empty figure offers Open chart file. Bind the host’s Open command to the element’s `openFile()` method so a replacement JSON file can also be loaded after failure. The error bar names the chart and its trailing Details button reveals the diagnostic in a Fluent web accordion. Editing the JSON script updates the figure.
+`<molcrafts-chart>` reads a Vega-Lite specification from a child
+`<script type="application/json">`, applies a publication preset from
+`@molcrafts/ui-vega/preset`, compiles the result and draws it as SVG.
+
+- Attributes
+  - `preset`: `molplot` (the default) or `molplot-paper`
+  - `aspect`: the aspect ratio of the element as `W:H`; 4:3 when absent
+  - `interactive`: `false` leaves out the pan and zoom that are otherwise
+    bound to quantitative and temporal axes
+  - `label`: the figure title and accessible name; `Chart` when absent
+  - `label-hidden`: keeps the label as the accessible name without drawing it
+- Method
+  - `openFile()`: opens a file picker and replaces the specification with the
+    chosen JSON file
+- States, reported in `data-state`
+  - `loading` and `ready`
+  - `empty`: the inline `values` array of the specification is empty; the
+    element shows an Open chart file button
+  - `error`: the preset is unknown, the script is missing or is not valid
+    JSON, or compilation fails; the element shows the native error bar with
+    the diagnostic behind Details
+
+The element redraws when the script content, an attribute or its own size
+changes. Publication marks and print ink stay on the light paper of the preset
+in both colour modes of the host.
 
 ```html
 <script type="module" src="./browser.js"></script>
 <molcrafts-chart preset="molplot" aspect="16:10" label="Chart" label-hidden>
-  <script type="application/json">{ "mark": "line", "data": { "values": [] },
-    "encoding": { "x": {"field":"x","type":"quantitative"},
-                  "y": {"field":"y","type":"quantitative"} } }</script>
+  <script type="application/json">
+    { "mark": "line", "data": { "values": [{ "x": 1, "y": 2 }, { "x": 2, "y": 4 }] },
+      "encoding": { "x": { "field": "x", "type": "quantitative" },
+                    "y": { "field": "y", "type": "quantitative" } } }
+  </script>
 </molcrafts-chart>
 ```
+
+Figure editing, selection, property inspectors and undo are outside this
+package and belong to the application that owns the figure.
+
+## License
+
+`@molcrafts/ui-vega-lite` is distributed under the
+[BSD 3-Clause License](LICENSE). The notices of Vega, Vega-Lite and the
+bundled Fluent icons are in [NOTICE.md](NOTICE.md) and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

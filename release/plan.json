@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "molcrafts-ui",
-  "license": "MIT",
+  "license": "BSD-3-Clause",
   "repository": "https://github.com/MolCrafts/molcrafts-ui",
   "packages": [
     {

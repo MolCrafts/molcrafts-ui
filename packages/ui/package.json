@@ -59,7 +59,7 @@
     "build": "rslib build",
     "typecheck": "tsc --noEmit"
   },
-  "license": "MIT",
+  "license": "BSD-3-Clause",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MolCrafts/molcrafts-ui.git",
