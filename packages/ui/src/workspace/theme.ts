@@ -84,6 +84,8 @@ export const useDockviewTheme = makeStyles({
     userSelect: "none",
   },
   title: { overflow: "hidden", textOverflow: "ellipsis", maxWidth: "16rem" },
+  preview: { fontStyle: "italic" },
+  icon: { display: "inline-flex", alignItems: "center", flexShrink: 0, fontSize: "16px" },
   dirty: {
     width: "6px",
     height: "6px",
@@ -103,5 +105,12 @@ export const useDockviewTheme = makeStyles({
     cursor: "pointer",
     ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover, color: tokens.colorNeutralForeground2 },
   },
-  actions: { display: "flex", alignItems: "center", height: "100%", paddingInlineEnd: tokens.spacingHorizontalXS },
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    gap: tokens.spacingHorizontalXS,
+    height: "100%",
+    paddingInlineEnd: tokens.spacingHorizontalXS,
+  },
+  documentActions: { display: "flex", alignItems: "center", gap: tokens.spacingHorizontalXS },
 });

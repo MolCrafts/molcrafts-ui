@@ -82,6 +82,29 @@ for (const theme of ["light", "dark"]) {
         await expect(canvas.getByText("Discard changes to notes?")).toBeVisible();
         await canvas.getByRole("button", { name: "Keep" }).click();
         await expect(tab("Notes.md, unsaved changes")).toBeVisible();
+        // A document's actions show in its pane's strip only while it is in front.
+        await expect(region.getByRole("button", { name: "Save notes" })).toBeVisible();
+        await tab("3D structure").click();
+        await expect(region.getByRole("button", { name: "Save notes" })).toHaveCount(0);
+        // A new tab opens after the one in front; a preview tab is replaced in place and kept by a double click.
+        await canvas.getByRole("button", { name: "Preview Bonds.csv" }).click();
+        const peek = (await tab("Bonds.csv, preview").boundingBox())!;
+        expect(peek.x).toBeLessThan((await tab("Notes.md, unsaved changes").boundingBox())!.x);
+        // Behind another tab the preview still keeps its place.
+        await tab("Notes.md, unsaved changes").click();
+        await canvas.getByRole("button", { name: "Preview Angles.csv" }).click();
+        await expect(tab("Bonds.csv, preview")).toHaveCount(0);
+        expect((await tab("Angles.csv, preview").boundingBox())!.x).toBe(peek.x);
+        await tab("Angles.csv, preview").dblclick();
+        await expect(tab("Angles.csv")).toBeVisible();
+        // A tab the host opens behind the one it keeps in front stays behind.
+        await canvas.getByRole("button", { name: "Open Torsions.csv behind" }).click();
+        await expect(tab("Torsions.csv")).toHaveAttribute("aria-selected", "false");
+        await expect(tab("Angles.csv")).toHaveAttribute("aria-selected", "true");
+        // Only the user's own changes of the document in front are reported.
+        const recent = canvas.getByText(/^Recently in front: /);
+        await expect(recent).toHaveText(/^Recently in front: Angles\.csv, notes, /);
+        await expect(recent).not.toHaveText(/Torsions/);
         // Ctrl+Shift+Arrow moves the active document into the adjacent pane.
         await tab("Sketch").click();
         await page.keyboard.press("Control+Shift+ArrowRight");

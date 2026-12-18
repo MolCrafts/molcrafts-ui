@@ -9,12 +9,14 @@ import {
   type IDockviewPanel,
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
+  type AddPanelPositionOptions,
   type SerializedDockview,
 } from "dockview-react";
 import {
-  createContext, forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState,
+  createContext, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState,
   type KeyboardEvent, type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useDockviewTheme } from "./theme";
 
 /** Dockview's base stylesheet without its named themes, read at build time. */
@@ -27,7 +29,16 @@ export type WorkspaceSide = "right" | "below" | "left" | "above";
 export interface WorkspaceDocument {
   id: string;
   title: string;
+  /** What the tab shows before its title: the document's kind or status. */
+  icon?: ReactNode;
+  /** The tab's tooltip, a longer name than the title (default: the title). */
+  description?: string;
   dirty?: boolean;
+  /**
+   * A preview tab: one the host replaces with the next document it opens,
+   * shown in italics. Double-clicking it asks `onPinRequest`.
+   */
+  preview?: boolean;
   /**
    * Whether the user can ask to close it (default true): a host's main view
    * — the canvas everything else edits — offers no close action.
@@ -40,6 +51,13 @@ export interface WorkspaceDocument {
    * active pane.
    */
   opensBeside?: { reference: string; side?: WorkspaceSide };
+  /**
+   * The document whose place its tab takes — its pane and position — when
+   * that one closes in the same update (a preview tab the host replaces).
+   * Read when the tab first opens. Without it, or `opensBeside`, a tab opens
+   * after the document in front of the active pane.
+   */
+  replaces?: string;
 }
 
 /**
@@ -72,7 +90,11 @@ export interface WorkspaceProps {
   renderDocument: (id: string) => ReactNode;
   /** The document the host wants in front; omitted, the workspace keeps its own. */
   activeId?: string;
-  /** The document in front changed, by a click, a key or a move. */
+  /**
+   * The user brought another document to the front: a click, a key or a
+   * move. Changes the host makes itself — opening, closing or `activeId` —
+   * are not reported back.
+   */
   onActiveChange?: (id: string | undefined) => void;
   /**
    * The user asked to close document `id`: its pane's close action, the
@@ -82,6 +104,8 @@ export interface WorkspaceProps {
    * offer no close action.
    */
   onCloseRequest?: (id: string) => void;
+  /** The user double-clicked preview document `id`'s tab, asking to keep it. */
+  onPinRequest?: (id: string) => void;
   /** An arrangement `layout()` or `onLayoutChange` produced, restored at mount. */
   initialLayout?: WorkspaceLayout;
   /** Panes or tabs were added, moved, resized or closed. */
@@ -101,6 +125,10 @@ interface Host {
   documents: ReadonlyMap<string, WorkspaceDocument>;
   renderDocument: (id: string) => ReactNode;
   onCloseRequest?: (id: string) => void;
+  onPinRequest?: (id: string) => void;
+  /** Each pane's document-actions element, by pane id. */
+  slots: ReadonlyMap<string, HTMLElement>;
+  setSlot: (pane: string, element: HTMLElement | null) => void;
 }
 
 const HostContext = createContext<Host | null>(null);
@@ -111,10 +139,43 @@ function useHost(): Host {
   return host;
 }
 
+/**
+ * Where a document's actions go: its pane's header while it is in front of
+ * that pane, nowhere (`null`) while another tab covers it, and in place
+ * (`undefined`) outside a workspace.
+ */
+const ActionsSlot = createContext<HTMLElement | null | undefined>(undefined);
+
 function DocumentPanel({ api }: IDockviewPanelProps) {
   const host = useHost();
   const styles = useDockviewTheme();
-  return <div className={styles.content}>{host.renderDocument(api.id)}</div>;
+  const [place, setPlace] = useState({ front: api.isVisible, pane: api.group.id });
+  useEffect(() => {
+    const update = () => setPlace({ front: api.isVisible, pane: api.group.id });
+    update();
+    const shown = api.onDidVisibilityChange(update);
+    const moved = api.onDidGroupChange(update);
+    return () => {
+      shown.dispose();
+      moved.dispose();
+    };
+  }, [api]);
+  const slot = place.front ? host.slots.get(place.pane) ?? null : null;
+  return <ActionsSlot.Provider value={slot}>
+    <div className={styles.content}>{host.renderDocument(api.id)}</div>
+  </ActionsSlot.Provider>;
+}
+
+/**
+ * A document's commands — its primary action and overflow menu — shown at
+ * the end of its pane's tab strip while the document is in front, as an
+ * editor's actions are. Outside a workspace they render in place; a pane
+ * without its tab strip does not show them.
+ */
+export function WorkspaceDocumentActions({ children }: { children: ReactNode }) {
+  const slot = useContext(ActionsSlot);
+  if (slot === undefined) return <>{children}</>;
+  return slot ? createPortal(children, slot) : null;
 }
 
 /** How document `id` asks to close, or `undefined` when it cannot. */
@@ -131,7 +192,7 @@ function titleOf(host: Host, panel: { id: string; title?: string }): string {
  * mark beside the title shows only to the eye (a tab presents its children).
  */
 function tabName(doc: WorkspaceDocument): string {
-  return doc.dirty ? `${doc.title}, unsaved changes` : doc.title;
+  return `${doc.title}${doc.dirty ? ", unsaved changes" : ""}${doc.preview ? ", preview" : ""}`;
 }
 
 /**
@@ -144,18 +205,23 @@ function tabName(doc: WorkspaceDocument): string {
 function DocumentTab({ api }: IDockviewPanelHeaderProps) {
   const host = useHost();
   const styles = useDockviewTheme();
+  const doc = host.documents.get(api.id);
   const title = titleOf(host, api);
   const close = closeAction(host, api.id);
   return (
     <div
       className={styles.tab}
-      title={title}
+      title={doc?.description ?? title}
       onAuxClick={event => {
         if (event.button === 1 && close) close(api.id);
       }}
+      onDoubleClick={() => {
+        if (doc?.preview) host.onPinRequest?.(api.id);
+      }}
     >
-      <span className={styles.title}>{title}</span>
-      {host.documents.get(api.id)?.dirty && <span className={styles.dirty} aria-hidden />}
+      {doc?.icon && <span className={styles.icon} aria-hidden>{doc.icon}</span>}
+      <span className={doc?.preview ? `${styles.title} ${styles.preview}` : styles.title}>{title}</span>
+      {doc?.dirty && <span className={styles.dirty} aria-hidden />}
       {close && (
         <span
           className={styles.closeIcon}
@@ -173,18 +239,25 @@ function DocumentTab({ api }: IDockviewPanelHeaderProps) {
   );
 }
 
-/** A pane's action closing the document in front of it, beside its tab strip. */
-function PaneActions({ activePanel }: IDockviewHeaderActionsProps) {
+/**
+ * The end of a pane's tab strip: the actions of the document in front
+ * (`WorkspaceDocumentActions`), then the action closing it.
+ */
+function PaneActions({ activePanel, group }: IDockviewHeaderActionsProps) {
   const host = useHost();
   const styles = useDockviewTheme();
+  const { setSlot } = host;
+  const pane = group.id;
+  const slot = useCallback((element: HTMLDivElement | null) => setSlot(pane, element), [setSlot, pane]);
   const close = activePanel && closeAction(host, activePanel.id);
-  if (!close || !activePanel) return null;
-  const label = `Close ${titleOf(host, activePanel)}`;
   return (
     <div className={styles.actions}>
-      <Tooltip content={label} relationship="label">
-        <Button appearance="subtle" size="small" icon={<Dismiss16Regular />} onClick={() => close(activePanel.id)} />
-      </Tooltip>
+      <div ref={slot} className={styles.documentActions} />
+      {close && activePanel && (
+        <Tooltip content={`Close ${titleOf(host, activePanel)}`} relationship="label">
+          <Button appearance="subtle" size="small" icon={<Dismiss16Regular />} onClick={() => close(activePanel.id)} />
+        </Tooltip>
+      )}
     </div>
   );
 }
@@ -226,28 +299,69 @@ function moveToAdjacent(api: DockviewApi, panel: IDockviewPanel, key: keyof type
  * decisions; the workspace owns the arrangement (Dockview).
  */
 export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Workspace(props, ref) {
-  const { documents, renderDocument, activeId, onCloseRequest, initialLayout, tabs = true } = props;
+  const { documents, renderDocument, activeId, onCloseRequest, onPinRequest, initialLayout, tabs = true } = props;
   const styles = useDockviewTheme();
   const [api, setApi] = useState<DockviewApi | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  /** Set while the workspace applies the host's own changes, which it does not report back. */
+  const applying = useRef(false);
   const callbacks = useRef({ onActiveChange: props.onActiveChange, onLayoutChange: props.onLayoutChange });
   callbacks.current = { onActiveChange: props.onActiveChange, onLayoutChange: props.onLayoutChange };
 
+  const [slots, setSlots] = useState<ReadonlyMap<string, HTMLElement>>(new Map());
+  const setSlot = useCallback((pane: string, element: HTMLElement | null) => {
+    setSlots(current => {
+      if ((current.get(pane) ?? null) === element) return current;
+      const next = new Map(current);
+      if (element) next.set(pane, element);
+      else next.delete(pane);
+      return next;
+    });
+  }, []);
   const host = useMemo<Host>(
-    () => ({ documents: new Map(documents.map(doc => [doc.id, doc])), renderDocument, onCloseRequest }),
-    [documents, renderDocument, onCloseRequest],
+    () => ({
+      documents: new Map(documents.map(doc => [doc.id, doc])), renderDocument, onCloseRequest, onPinRequest, slots, setSlot,
+    }),
+    [documents, renderDocument, onCloseRequest, onPinRequest, slots, setSlot],
   );
 
   function onReady({ api: ready }: DockviewReadyEvent) {
     if (initialLayout) ready.fromJSON(initialLayout);
-    ready.onDidActivePanelChange(({ panel }) => callbacks.current.onActiveChange?.(panel?.id));
+    ready.onDidActivePanelChange(({ panel }) => {
+      if (!applying.current) callbacks.current.onActiveChange?.(panel?.id);
+    });
     ready.onDidLayoutChange(() => callbacks.current.onLayoutChange?.(ready.toJSON()));
     setApi(ready);
   }
 
   useEffect(() => {
     if (!api) return;
+    applying.current = true;
+    try {
+      applyDocuments(api, documents);
+    } finally {
+      applying.current = false;
+    }
+  }, [api, documents]);
+
+  function applyDocuments(api: DockviewApi, documents: readonly WorkspaceDocument[]) {
     const open = new Set(documents.map(doc => doc.id));
+    const add = (doc: WorkspaceDocument, position: AddPanelPositionOptions | undefined) => api.addPanel({
+      id: doc.id,
+      component: "document",
+      title: tabName(doc),
+      renderer: "always",
+      ...(position && { position }),
+    });
+    // A replacement takes its place before the replaced tab goes, while its pane is still there.
+    for (const doc of documents) {
+      const replaced = !api.getPanel(doc.id) && doc.replaces !== undefined && !open.has(doc.replaces)
+        ? api.getPanel(doc.replaces)
+        : undefined;
+      if (replaced) {
+        add(doc, { referenceGroup: replaced.group, index: replaced.group.panels.indexOf(replaced) });
+      }
+    }
     const focusWasInside = holdsFocus(root.current);
     for (const panel of [...api.panels]) {
       if (!open.has(panel.id)) api.removePanel(panel);
@@ -262,15 +376,12 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
       }
       const beside = doc.opensBeside;
       const anchor = beside && api.getPanel(beside.reference);
-      api.addPanel({
-        id: doc.id,
-        component: "document",
-        title: tabName(doc),
-        renderer: "always",
-        ...(anchor && { position: { referencePanel: anchor, direction: beside.side ?? "right" } }),
-      });
+      const front = api.activePanel;
+      add(doc, anchor
+        ? { referencePanel: anchor, direction: beside.side ?? "right" }
+        : front && { referenceGroup: front.group, index: front.group.panels.indexOf(front) + 1 });
     }
-  }, [api, documents]);
+  }
 
   useEffect(() => {
     if (!api) return;
@@ -284,7 +395,12 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
 
   useEffect(() => {
     if (!api || activeId === undefined || api.activePanel?.id === activeId) return;
-    api.getPanel(activeId)?.api.setActive();
+    applying.current = true;
+    try {
+      api.getPanel(activeId)?.api.setActive();
+    } finally {
+      applying.current = false;
+    }
   }, [api, activeId, documents]);
 
   useImperativeHandle(ref, () => ({

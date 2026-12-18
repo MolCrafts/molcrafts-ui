@@ -151,8 +151,13 @@ node ../molcrafts-ui/packages/conformance/src/cli.mjs packages/ui/ui-conformance
     in panes the user splits, resizes and rearranges by dragging or with
     Ctrl+Shift+Arrow; the host owns the documents, their content and close
     decisions, a hidden document stays mounted, a document can open beside
-    another or offer no close action, the tab strips can be hidden for a
-    surface without chrome, and the arrangement can be stored and restored
+    another or offer no close action, a tab can carry an icon, a tooltip
+    and the italic preview state the next opened document replaces in
+    place, a document's commands sit at the end of its pane's tab strip
+    (`WorkspaceDocumentActions`), new tabs open after the one in front, only
+    the user's own changes of the document in front are reported, the tab
+    strips can be hidden for a surface without chrome, and the arrangement
+    can be stored and restored
   - Error bars: `ErrorBar` for React (`/react-error`) and
     `createNativeErrorBar` for a document or shadow root (`/native-error`),
     both taking one sentence, an optional explanation, a technical detail
