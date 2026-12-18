@@ -39,14 +39,14 @@
   "dependencies": {
     "@fluentui/web-components": "3.2.5",
     "@griffel/shadow-dom": "0.2.19",
-    "dockview-react": "8.11.1",
     "tabster": "8.8.1"
   },
   "peerDependencies": {
     "@fluentui/react-components": "^9.75.3",
     "@fluentui/react-icons": "^2.0.347",
     "react": "^18.0.0 || ^19.0.0",
-    "react-dom": "^18.0.0 || ^19.0.0"
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "dockview-react": "^8.11.1"
   },
   "devDependencies": {
     "@fluentui/react-components": "9.75.3",
@@ -58,7 +58,8 @@
     "@types/react-dom": "19.2.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "dockview-react": "8.11.1"
   },
   "scripts": {
     "build": "rslib build",
@@ -89,6 +90,9 @@
       "optional": true
     },
     "react-dom": {
+      "optional": true
+    },
+    "dockview-react": {
       "optional": true
     }
   }
