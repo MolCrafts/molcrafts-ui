@@ -12,7 +12,7 @@ import { retiredModule } from "../packages/conformance/src/rules.mjs";
 
 const esm = path => ({ types: `./dist/${path}.d.ts`, import: `./dist/${path}.js` });
 const surface = {
-  "@molcrafts/ui": { "./preview": esm("preview/mount"), "./shadow": esm("shadow/index"), "./react-error": esm("error/react"), "./native-error": esm("error/native") },
+  "@molcrafts/ui": { "./preview": esm("preview/mount"), "./shadow": esm("shadow/index"), "./react-error": esm("error/react"), "./native-error": esm("error/native"), "./workspace": esm("workspace/index") },
   "@molcrafts/ui-vega": { ".": esm("index"), "./preset": esm("scienceplots"), "./view": esm("render") },
   "@molcrafts/ui-vega-lite": { ".": esm("index"), "./element": esm("element"), "./browser.js": "./dist/browser/browser.js" },
 };
@@ -130,7 +130,7 @@ export async function verifyPackages(updateSizeBudget = false) {
         const local = relative(packed, path);
         if (/^(LICENSE|README.md|NOTICE.md|THIRD_PARTY_NOTICES.md|CHANGELOG.md|package.json)$/.test(local)) continue;
         assert.match(local, /^dist\/.+\.(js|d\.ts)$/);
-        if (name === "@molcrafts/ui") assert.match(local, /^dist\/(error|preview|shadow)\//);
+        if (name === "@molcrafts/ui") assert.match(local, /^dist\/(error|preview|shadow|workspace)\//);
         packedFiles.push(path);
         if (local.endsWith(".d.ts")) {
           const types = ts.preProcessFile(await readFile(path, "utf8"), true);

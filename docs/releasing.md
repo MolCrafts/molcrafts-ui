@@ -4,7 +4,7 @@ The three publishable BSD-3-Clause packages share version `0.2.0-alpha.0` and th
 
 | Package | Distributed surface |
 | --- | --- |
-| `@molcrafts/ui` | `./preview`, `./shadow`, `./react-error`, `./native-error` |
+| `@molcrafts/ui` | `./preview`, `./shadow`, `./react-error`, `./native-error`, `./workspace` |
 | `@molcrafts/ui-vega` | Root viewer, `./view`, `./preset` |
 | `@molcrafts/ui-vega-lite` | Root compiler and viewer, `./element`, `./browser.js` with its sibling chunks |
 

@@ -27,15 +27,20 @@
     "./native-error": {
       "types": "./dist/error/native.d.ts",
       "import": "./dist/error/native.js"
+    },
+    "./workspace": {
+      "types": "./dist/workspace/index.d.ts",
+      "import": "./dist/workspace/index.js"
     }
   },
   "sideEffects": [
     "./dist/shadow/index.js"
   ],
   "dependencies": {
+    "@fluentui/web-components": "3.2.5",
     "@griffel/shadow-dom": "0.2.19",
-    "tabster": "8.8.1",
-    "@fluentui/web-components": "3.2.5"
+    "dockview-react": "8.11.1",
+    "tabster": "8.8.1"
   },
   "peerDependencies": {
     "@fluentui/react-components": "^9.75.3",
@@ -44,16 +49,16 @@
     "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@fluentui/react-components": "9.75.3",
+    "@fluentui/react-icons": "2.0.347",
+    "@fluentui/svg-icons": "1.1.344",
+    "@rsbuild/plugin-react": "2.1.1",
     "@rslib/core": "1.0.3",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "typescript": "5.9.3",
-    "@rsbuild/plugin-react": "2.1.1",
-    "@fluentui/react-components": "9.75.3",
-    "@fluentui/react-icons": "2.0.347",
-    "@fluentui/svg-icons": "1.1.344"
+    "typescript": "5.9.3"
   },
   "scripts": {
     "build": "rslib build",

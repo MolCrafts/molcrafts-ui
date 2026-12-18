@@ -19,6 +19,7 @@ An upgrade is its own change. It re-runs the browser checks of the constitution 
 | `@fluentui/web-components` | 3.2.5 | Native hosts that use common controls |
 | `@fluentui/tokens` | 1.0.0-alpha.25 | Framework-independent theme values where needed |
 | `@griffel/shadow-dom` | 0.2.19 | Style renderer for a React root inside a shadow root (embedded preview) |
+| `dockview-react` | 8.11.1 | Panes of document tabs in the workspace (§4) |
 
 **C6.1.** Use the official React icons in React and Microsoft’s SVG icons in native hosts.
 
@@ -35,6 +36,7 @@ The tokens package’s official `latest` itself carries an alpha suffix. The nat
 | `@molcrafts/ui/react-error` | `ErrorBar` for React product surfaces, including the preview notice and chart viewers. Its only UI dependencies are the host’s Fluent React controls and icons. |
 | `@molcrafts/ui/native-error` | Native error composition for a document or shadow root. It carries its styles, registers the Fluent elements it uses and has no React or chart-engine imports. |
 | New: `@molcrafts/ui/shadow` | `FluentShadowRoot`, the host integration that runs Fluent inside a shadow root: theme variables on `:host`, Griffel in the root, portals inside it, shadow-aware focus, and focus return when an overlay closes. The preview uses it, and MolVis uses it for its notebook embed. |
+| New: `@molcrafts/ui/workspace` | `Workspace`, the document editing host of §4: open documents as tabs in panes the user splits, resizes and rearranges, Dockview owning the arrangement and the host its documents. It carries Dockview's base stylesheet and renders it with itself, so it works in a document and in a shadow root. |
 | `@molcrafts/ui/workflow` | Retire. No product imports it: Molab owns its FlowGram canvas. |
 | `@molcrafts/ui-markdown` | Retire the unpublished package. Its one consumer, Molab, already builds from its own copy of the renderer and owns it from here on. |
 | Vega and Vega-Lite packages | Keep view/export lifecycle, scientific encodings and the chart element. Interface colors are read from the Fluent theme around the chart. Publication presets stay with the chart engine. Optional entry points remain, so an HTML chart host loads only its required engines. Their own markup is styled with Griffel and tokens, and they need no stylesheet from the host. |
@@ -70,7 +72,7 @@ For numeric values, React provides SpinButton for stepping and numeric Input for
 1. **Fixed regions.** Use CSS grid/flex with semantic navigation, main and complementary regions. Use a Fluent `OverlayDrawer` for temporary inspection. The desktop CI workbench can own its header, breadcrumb and bottom log as a page layout.
 2. **Adjustable split.** Where users resize neighboring regions, import `Group`, `Panel` and `Separator` directly from `react-resizable-panels`. Use explicit size units, upstream constraints and persistence, and Fluent stroke/focus tokens. Retire `Resizable*`, the public panel refs and `useWorkbenchDock`. A single free edge in an existing grid may use the separate Fluent Contrib resize hook. Prefer one resizing mechanism per layout.
 3. **MolVis bottom panel.** Replace the edge-pull gesture with a named icon-only toolbar action that opens/closes the panel and restores its last open size in the new layout. Keep the separator keyboard-operable and the canvas usable. Changing tabs or resizing must retain plugin state.
-4. **Document editing.** Use Fluent tabs for selecting a document. Where users need simultaneous editors and cross-pane movement, integrate Dockview at the editor host. Give it layout ownership and let the host own documents, dirty state and close decisions. Provide a keyboard-accessible move action and sensible focus after close. Retire the public `DocumentDock` and custom drop-index logic. Measure docking cost in that entry point.
+4. **Document editing.** Use Fluent tabs for selecting a document. Where users need simultaneous editors and cross-pane movement, use `@molcrafts/ui/workspace`. Two products need it — MolVis shows its 2D sketch beside its 3D stage, and Molab its editors side by side — so the Dockview integration is shared once (C10.3) instead of written at each host. Dockview owns the layout; the host owns documents, their content, dirty state and close decisions. A document stays mounted while hidden behind another tab. Ctrl+Shift+Arrow moves the active document to the adjacent pane, opening one when needed. Provide sensible focus after close. Retire the public `DocumentDock` and custom drop-index logic. Docking cost, measured in that entry point: 112 KB gzip, almost all of it Dockview.
 
 Product acceptance includes pointer dragging, keyboard operation and editing across a split. [Dockview model](https://dockview.dev/docs/core/overview/)
 

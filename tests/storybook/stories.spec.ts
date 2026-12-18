@@ -60,6 +60,37 @@ for (const theme of ["light", "dark"]) {
         await expect(details).toBeFocused();
         await expect(canvas.getByRole("dialog")).toHaveCount(0);
         await expect(units).toBeVisible();
+      } else if (id.startsWith("hosts-workspace")) {
+        const region = canvas.getByRole("region", { name: "Documents" });
+        const tab = (name: string) => region.getByRole("tab", { name, exact: true });
+        await expect(region.getByRole("tab")).toHaveCount(3);
+        // The structure opens in its own pane, beside the sketch.
+        const sketch = (await tab("Sketch").boundingBox())!;
+        const structure = (await tab("3D structure").boundingBox())!;
+        expect(structure.x).toBeGreaterThan(sketch.x + sketch.width);
+        // An edited document is marked, and the host asks before it closes.
+        await tab("Notes.md").click();
+        await region.getByRole("textbox", { name: "Notes" }).fill("Edited.");
+        await expect(tab("Notes.md, unsaved changes")).toBeVisible();
+        await region.getByRole("button", { name: "Close Notes.md" }).click();
+        await expect(canvas.getByText("Discard changes to notes?")).toBeVisible();
+        await canvas.getByRole("button", { name: "Keep" }).click();
+        await expect(tab("Notes.md, unsaved changes")).toBeVisible();
+        // Ctrl+Shift+Arrow moves the active document into the adjacent pane.
+        await tab("Sketch").click();
+        await page.keyboard.press("Control+Shift+ArrowRight");
+        const moved = (await tab("Sketch").boundingBox())!;
+        expect(moved.y).toBe((await tab("3D structure").boundingBox())!.y);
+        expect(moved.x).toBeGreaterThan(sketch.x + sketch.width);
+        // Closing a document hands the focus to the one now in front.
+        await tab("3D structure").click();
+        await region.getByRole("button", { name: "Close 3D structure" }).click();
+        await expect(tab("3D structure")).toHaveCount(0);
+        expect(await region.evaluate(el => el.contains(document.activeElement))).toBe(true);
+        // Delete on a focused tab asks to close it too.
+        await tab("Sketch").focus();
+        await page.keyboard.press("Delete");
+        await expect(tab("Sketch")).toHaveCount(0);
       } else if (id.startsWith("hosts-embedded-preview")) {
         const mark = canvas.getByRole("img", { name: "MolPlot" });
         await mark.focus();

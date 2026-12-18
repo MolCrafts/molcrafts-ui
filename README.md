@@ -147,6 +147,11 @@ node ../molcrafts-ui/packages/conformance/src/cli.mjs packages/ui/ui-conformance
     to `:host`, renders Griffel styles into the root, keeps portals inside it,
     enables shadow-aware keyboard focus and returns focus when an overlay
     closes
+  - Workspace (`/workspace`): `Workspace` opens the host's documents as tabs
+    in panes the user splits, resizes and rearranges by dragging or with
+    Ctrl+Shift+Arrow; the host owns the documents, their content and close
+    decisions, a hidden document stays mounted, a document can open beside
+    another, and the arrangement can be stored and restored
   - Error bars: `ErrorBar` for React (`/react-error`) and
     `createNativeErrorBar` for a document or shadow root (`/native-error`),
     both taking one sentence, an optional explanation, a technical detail
