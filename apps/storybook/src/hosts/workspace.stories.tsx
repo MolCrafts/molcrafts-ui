@@ -26,6 +26,7 @@ function NotebookHost() {
   const [documents, setDocuments] = useState(initial);
   const [notes, setNotes] = useState("Bond lengths are in Å.");
   const [pending, setPending] = useState<string | null>(null);
+  const [tabs, setTabs] = useState(true);
 
   const renderDocument = useCallback((id: string) => {
     if (id === "notes") {
@@ -56,10 +57,11 @@ function NotebookHost() {
       {!pending && <>
         <Button onClick={() => setDocuments(initial)}>Reopen all</Button>
         <Button onClick={() => workspace.current?.placeBeside("notes", "sketch", "below")}>Notes below the sketch</Button>
+        <Button onClick={() => setTabs(shown => !shown)}>{tabs ? "Hide tabs" : "Show tabs"}</Button>
       </>}
     </div>
     <div className={styles.workspace}>
-      <Workspace ref={workspace} aria-label="Documents" documents={documents} renderDocument={renderDocument} onCloseRequest={close} />
+      <Workspace ref={workspace} aria-label="Documents" documents={documents} renderDocument={renderDocument} onCloseRequest={close} tabs={tabs} />
     </div>
   </div>;
 }

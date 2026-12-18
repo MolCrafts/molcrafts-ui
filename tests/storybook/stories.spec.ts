@@ -64,6 +64,12 @@ for (const theme of ["light", "dark"]) {
         const region = canvas.getByRole("region", { name: "Documents" });
         const tab = (name: string) => region.getByRole("tab", { name, exact: true });
         await expect(region.getByRole("tab")).toHaveCount(3);
+        // Without tab strips the documents stay mounted, and come back with them.
+        await canvas.getByRole("button", { name: "Hide tabs" }).click();
+        await expect(region.getByRole("tab")).toHaveCount(0);
+        await expect(region.getByText("A 2D drawing of the molecule.")).toBeVisible();
+        await canvas.getByRole("button", { name: "Show tabs" }).click();
+        await expect(region.getByRole("tab")).toHaveCount(3);
         // The structure opens in its own pane, beside the sketch.
         const sketch = (await tab("Sketch").boundingBox())!;
         const structure = (await tab("3D structure").boundingBox())!;

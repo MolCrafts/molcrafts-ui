@@ -86,6 +86,13 @@ export interface WorkspaceProps {
   initialLayout?: WorkspaceLayout;
   /** Panes or tabs were added, moved, resized or closed. */
   onLayoutChange?: (layout: WorkspaceLayout) => void;
+  /**
+   * Whether panes show their tab strips (default true). Without them a pane
+   * shows its document alone, for a host surface that has no chrome — the
+   * documents stay mounted where they are, so switching surfaces does not
+   * rebuild them.
+   */
+  tabs?: boolean;
   /** The workspace region's accessible name. */
   "aria-label"?: string;
 }
@@ -219,7 +226,7 @@ function moveToAdjacent(api: DockviewApi, panel: IDockviewPanel, key: keyof type
  * decisions; the workspace owns the arrangement (Dockview).
  */
 export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Workspace(props, ref) {
-  const { documents, renderDocument, activeId, onCloseRequest, initialLayout } = props;
+  const { documents, renderDocument, activeId, onCloseRequest, initialLayout, tabs = true } = props;
   const styles = useDockviewTheme();
   const [api, setApi] = useState<DockviewApi | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -264,6 +271,16 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
       });
     }
   }, [api, documents]);
+
+  useEffect(() => {
+    if (!api) return;
+    const show = (group: DockviewGroupPanel) => {
+      group.model.header.hidden = !tabs;
+    };
+    api.groups.forEach(show);
+    const added = api.onDidAddGroup(show);
+    return () => added.dispose();
+  }, [api, tabs]);
 
   useEffect(() => {
     if (!api || activeId === undefined || api.activePanel?.id === activeId) return;
