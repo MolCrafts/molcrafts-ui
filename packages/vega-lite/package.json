@@ -28,7 +28,7 @@
     "./src/browser/browser.ts"
   ],
   "dependencies": {
-    "@fluentui/web-components": "3.2.5",
+    "@fluentui/web-components": "3.2.8",
     "@molcrafts/ui-vega": "workspace:*",
     "vega-lite": "6.5.0",
     "@molcrafts/ui": "workspace:*"
@@ -39,12 +39,12 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@rslib/core": "1.0.3",
+    "@rslib/core": "1.1.3",
     "@rsbuild/plugin-react": "2.1.1",
-    "@types/react": "19.2.18",
-    "@types/react-dom": "19.2.4",
-    "react": "19.2.8",
-    "typescript": "5.9.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "typescript": "7.1.2",
     "@fluentui/react-components": "9.75.3"
   },
   "scripts": {

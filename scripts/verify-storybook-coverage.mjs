@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import { glob, readFile } from "node:fs/promises";
-import ts from "typescript";
+import { moduleImports } from "./module-imports.mjs";
 
 const imports = new Set();
 async function indexImports(file) {
-  const ast = ts.createSourceFile(file, await readFile(file, "utf8"), ts.ScriptTarget.Latest, true);
-  function visit(node) {
-    if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly) imports.add(node.moduleSpecifier.text);
-    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) imports.add(node.arguments[0]?.text);
-    ts.forEachChild(node, visit);
-  }
-  visit(ast);
+  const found = moduleImports(await readFile(file, "utf8"), { jsx: file.endsWith(".tsx"), values: true });
+  for (const specifier of found) imports.add(specifier);
 }
 for await (const story of glob("apps/storybook/src/**/*.stories.tsx")) await indexImports(story);
 // The Node API is executed during Storybook setup. Its actual result appears in this story.

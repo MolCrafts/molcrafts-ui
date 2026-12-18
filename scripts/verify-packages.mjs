@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
-import ts from "typescript";
+import { moduleImports } from "./module-imports.mjs";
 import { archiveName } from "./release-artifacts.mjs";
 import { retiredModule } from "../packages/conformance/src/rules.mjs";
 
@@ -133,8 +133,7 @@ export async function verifyPackages(updateSizeBudget = false) {
         if (name === "@molcrafts/ui") assert.match(local, /^dist\/(error|preview|shadow|workspace)\//);
         packedFiles.push(path);
         if (local.endsWith(".d.ts")) {
-          const types = ts.preProcessFile(await readFile(path, "utf8"), true);
-          for (const imported of types.importedFiles) checkImport(imported.fileName);
+          for (const imported of moduleImports(await readFile(path, "utf8"), { declaration: true })) checkImport(imported);
         }
       }
       // Resolve third-party packages using the pinned install, and workspace imports
