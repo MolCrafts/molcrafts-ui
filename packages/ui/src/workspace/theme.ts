@@ -112,5 +112,6 @@ export const useDockviewTheme = makeStyles({
     height: "100%",
     paddingInlineEnd: tokens.spacingHorizontalXS,
   },
-  documentActions: { display: "flex", alignItems: "center", gap: tokens.spacingHorizontalXS },
+  documentActions: { display: "flex", alignItems: "center" },
+  commands: { display: "flex", alignItems: "center", gap: tokens.spacingHorizontalXS, padding: 0 },
 });

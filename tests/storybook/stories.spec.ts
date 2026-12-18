@@ -83,9 +83,11 @@ for (const theme of ["light", "dark"]) {
         await canvas.getByRole("button", { name: "Keep" }).click();
         await expect(tab("Notes.md, unsaved changes")).toBeVisible();
         // A document's actions show in its pane's strip only while it is in front.
-        await expect(region.getByRole("button", { name: "Save notes" })).toBeVisible();
+        const commands = region.getByRole("toolbar", { name: "Document commands" });
+        await expect(commands.getByRole("button", { name: "Save notes" })).toBeVisible();
         await tab("3D structure").click();
         await expect(region.getByRole("button", { name: "Save notes" })).toHaveCount(0);
+        await expect(commands).toHaveCount(0);
         // A new tab opens after the one in front; a preview tab is replaced in place and kept by a double click.
         await canvas.getByRole("button", { name: "Preview Bonds.csv" }).click();
         const peek = (await tab("Bonds.csv, preview").boundingBox())!;

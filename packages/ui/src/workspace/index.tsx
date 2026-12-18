@@ -1,4 +1,4 @@
-import { Button, Tooltip } from "@fluentui/react-components";
+import { Button, Toolbar, Tooltip } from "@fluentui/react-components";
 import { Dismiss16Regular } from "@fluentui/react-icons";
 import {
   DockviewReact,
@@ -168,14 +168,17 @@ function DocumentPanel({ api }: IDockviewPanelProps) {
 
 /**
  * A document's commands — its primary action and overflow menu — shown at
- * the end of its pane's tab strip while the document is in front, as an
- * editor's actions are. Outside a workspace they render in place; a pane
- * without its tab strip does not show them.
+ * the end of its pane's tab strip, in the toolbar named "Document commands",
+ * while the document is in front, as an editor's actions are. Outside a
+ * workspace they render in place; a pane without its tab strip does not
+ * show them.
  */
 export function WorkspaceDocumentActions({ children }: { children: ReactNode }) {
   const slot = useContext(ActionsSlot);
-  if (slot === undefined) return <>{children}</>;
-  return slot ? createPortal(children, slot) : null;
+  const styles = useDockviewTheme();
+  const commands = <Toolbar aria-label="Document commands" size="small" className={styles.commands}>{children}</Toolbar>;
+  if (slot === undefined) return commands;
+  return slot ? createPortal(commands, slot) : null;
 }
 
 /** How document `id` asks to close, or `undefined` when it cannot. */
