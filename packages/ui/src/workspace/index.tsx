@@ -29,6 +29,11 @@ export interface WorkspaceDocument {
   title: string;
   dirty?: boolean;
   /**
+   * Whether the user can ask to close it (default true): a host's main view
+   * — the canvas everything else edits — offers no close action.
+   */
+  closable?: boolean;
+  /**
    * Where its tab opens: in a new pane on `side` (default right) of the open
    * document `reference`, so the two are seen side by side. Read when the tab
    * first opens; omitted, or with `reference` not open, it opens in the
@@ -71,7 +76,8 @@ export interface WorkspaceProps {
   onActiveChange?: (id: string | undefined) => void;
   /**
    * The user asked to close document `id`: its pane's close action, the
-   * close icon or a middle click on its tab, or Delete on its focused tab. The tab closes when the host drops the document from
+   * close icon or a middle click on its tab, or Delete or Backspace on its
+   * focused tab. The tab closes when the host drops the document from
    * `documents`, so unsaved changes can be confirmed first. Omitted, tabs
    * offer no close action.
    */
@@ -104,6 +110,11 @@ function DocumentPanel({ api }: IDockviewPanelProps) {
   return <div className={styles.content}>{host.renderDocument(api.id)}</div>;
 }
 
+/** How document `id` asks to close, or `undefined` when it cannot. */
+function closeAction(host: Host, id: string): ((id: string) => void) | undefined {
+  return host.documents.get(id)?.closable === false ? undefined : host.onCloseRequest;
+}
+
 function titleOf(host: Host, panel: { id: string; title?: string }): string {
   return host.documents.get(panel.id)?.title ?? panel.id;
 }
@@ -120,14 +131,14 @@ function tabName(doc: WorkspaceDocument): string {
  * A tab's label, unsaved mark and pointer close icon. The icon is a pointer
  * shortcut only — neither focusable nor exposed to assistive technology,
  * since a tab presents its children and a control inside it is a nested
- * interaction. The pane's close action and Delete on a focused tab are the
- * accessible ways to close.
+ * interaction. The pane's close action and Delete or Backspace on a
+ * focused tab are the accessible ways to close.
  */
 function DocumentTab({ api }: IDockviewPanelHeaderProps) {
   const host = useHost();
   const styles = useDockviewTheme();
   const title = titleOf(host, api);
-  const close = host.onCloseRequest;
+  const close = closeAction(host, api.id);
   return (
     <div
       className={styles.tab}
@@ -159,7 +170,7 @@ function DocumentTab({ api }: IDockviewPanelHeaderProps) {
 function PaneActions({ activePanel }: IDockviewHeaderActionsProps) {
   const host = useHost();
   const styles = useDockviewTheme();
-  const close = host.onCloseRequest;
+  const close = activePanel && closeAction(host, activePanel.id);
   if (!close || !activePanel) return null;
   const label = `Close ${titleOf(host, activePanel)}`;
   return (
@@ -278,9 +289,13 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!api) return;
     const tab = (event.target as HTMLElement).closest<HTMLElement>("[role=tab][data-tab-panel-id]");
-    if (event.key === "Delete" && tab && onCloseRequest) {
+    if (tab && (event.key === "Delete" || event.key === "Backspace")) {
+      // Dockview's tab list closes the panel on these keys by itself; the
+      // host decides instead, so the key never reaches it.
       event.preventDefault();
-      onCloseRequest(tab.dataset.tabPanelId as string);
+      event.stopPropagation();
+      const id = tab.dataset.tabPanelId as string;
+      closeAction(host, id)?.(id);
       return;
     }
     if (!event.ctrlKey || !event.shiftKey || !(event.key in MOVES)) return;

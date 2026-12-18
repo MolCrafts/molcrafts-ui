@@ -87,10 +87,15 @@ for (const theme of ["light", "dark"]) {
         await region.getByRole("button", { name: "Close 3D structure" }).click();
         await expect(tab("3D structure")).toHaveCount(0);
         expect(await region.evaluate(el => el.contains(document.activeElement))).toBe(true);
-        // Delete on a focused tab asks to close it too.
-        await tab("Sketch").focus();
+        // A document that cannot close offers no close action.
+        await tab("Sketch").click();
+        await expect(region.getByRole("button", { name: "Close Sketch" })).toHaveCount(0);
         await page.keyboard.press("Delete");
-        await expect(tab("Sketch")).toHaveCount(0);
+        await expect(tab("Sketch")).toBeVisible();
+        // Delete on a focused tab asks to close it.
+        await tab("Notes.md, unsaved changes").focus();
+        await page.keyboard.press("Delete");
+        await expect(canvas.getByText("Discard changes to notes?")).toBeVisible();
       } else if (id.startsWith("hosts-embedded-preview")) {
         const mark = canvas.getByRole("img", { name: "MolPlot" });
         await mark.focus();

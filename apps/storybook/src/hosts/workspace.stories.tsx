@@ -11,7 +11,7 @@ const useStyles = makeStyles({
 });
 
 const initial: WorkspaceDocument[] = [
-  { id: "sketch", title: "Sketch" },
+  { id: "sketch", title: "Sketch", closable: false },
   { id: "structure", title: "3D structure", opensBeside: { reference: "sketch" } },
   { id: "notes", title: "Notes.md" },
 ];
