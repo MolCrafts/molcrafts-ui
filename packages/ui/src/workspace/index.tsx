@@ -92,8 +92,8 @@ export interface WorkspaceProps {
   activeId?: string;
   /**
    * The user brought another document to the front: a click, a key or a
-   * move. Changes the host makes itself — opening, closing or `activeId` —
-   * are not reported back.
+   * move. Changes the host makes itself — opening, closing, `activeId` or
+   * restoring `initialLayout` — are not reported back.
    */
   onActiveChange?: (id: string | undefined) => void;
   /**
@@ -162,7 +162,7 @@ function DocumentPanel({ api }: IDockviewPanelProps) {
   }, [api]);
   const slot = place.front ? host.slots.get(place.pane) ?? null : null;
   return <ActionsSlot.Provider value={slot}>
-    <div className={styles.content}>{host.renderDocument(api.id)}</div>
+    <div className={styles.content} data-workspace-document={api.id}>{host.renderDocument(api.id)}</div>
   </ActionsSlot.Provider>;
 }
 
@@ -267,11 +267,11 @@ function PaneActions({ activePanel, group }: IDockviewHeaderActionsProps) {
 
 const components = { document: DocumentPanel };
 
-/** Whether the focus is inside `element`, in a document or a shadow root. */
-function holdsFocus(element: HTMLElement | null): boolean {
-  if (!element) return false;
+/** The focused element when it is inside `element`, in a document or a shadow root. */
+function focusWithin(element: HTMLElement | null): Element | null {
+  if (!element) return null;
   const focused = (element.getRootNode() as Document | ShadowRoot).activeElement;
-  return focused !== null && element.contains(focused);
+  return focused !== null && element.contains(focused) ? focused : null;
 }
 
 /** The keyboard move: the pane in that direction, and the side a new one opens on. */
@@ -306,8 +306,6 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
   const styles = useDockviewTheme();
   const [api, setApi] = useState<DockviewApi | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  /** Set while the workspace applies the host's own changes, which it does not report back. */
-  const applying = useRef(false);
   const callbacks = useRef({ onActiveChange: props.onActiveChange, onLayoutChange: props.onLayoutChange });
   callbacks.current = { onActiveChange: props.onActiveChange, onLayoutChange: props.onLayoutChange };
 
@@ -335,8 +333,9 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
       region.remove();
     }
     if (initialLayout) ready.fromJSON(initialLayout);
-    ready.onDidActivePanelChange(({ panel }) => {
-      if (!applying.current) callbacks.current.onActiveChange?.(panel?.id);
+    // The host's own changes go through the API; only the user's are reported.
+    ready.onDidActivePanelChange(({ panel, origin }) => {
+      if (origin === "user") callbacks.current.onActiveChange?.(panel?.id);
     });
     ready.onDidLayoutChange(() => callbacks.current.onLayoutChange?.(ready.toJSON()));
     setApi(ready);
@@ -344,15 +343,6 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
 
   useEffect(() => {
     if (!api) return;
-    applying.current = true;
-    try {
-      applyDocuments(api, documents);
-    } finally {
-      applying.current = false;
-    }
-  }, [api, documents]);
-
-  function applyDocuments(api: DockviewApi, documents: readonly WorkspaceDocument[]) {
     const open = new Set(documents.map(doc => doc.id));
     const add = (doc: WorkspaceDocument, position: AddPanelPositionOptions | undefined) => api.addPanel({
       id: doc.id,
@@ -370,12 +360,14 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
         add(doc, { referenceGroup: replaced.group, index: replaced.group.panels.indexOf(replaced) });
       }
     }
-    const focusWasInside = holdsFocus(root.current);
-    for (const panel of [...api.panels]) {
-      if (!open.has(panel.id)) api.removePanel(panel);
-    }
-    // A closed tab took the focus with it: hand it to the tab now in front.
-    if (focusWasInside && !holdsFocus(root.current)) api.focus();
+    const focused = focusWithin(root.current);
+    const focusedDocument = focused?.closest("[data-workspace-document]")?.getAttribute("data-workspace-document");
+    const closed = api.panels.filter(panel => !open.has(panel.id));
+    for (const panel of closed) api.removePanel(panel);
+    // The focus was on the workspace's own controls (a tab, a close action)
+    // or in a closed document: hand it to the pane now in front. Focus in a
+    // document that stays open stays where it is.
+    if (focused && closed.length > 0 && !(focusedDocument && open.has(focusedDocument))) api.focus();
     for (const doc of documents) {
       const panel = api.getPanel(doc.id);
       if (panel) {
@@ -389,7 +381,7 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
         ? { referencePanel: anchor, direction: beside.side ?? "right" }
         : front && { referenceGroup: front.group, index: front.group.panels.indexOf(front) + 1 });
     }
-  }
+  }, [api, documents]);
 
   useEffect(() => {
     if (!api) return;
@@ -406,12 +398,7 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
 
   useEffect(() => {
     if (!api || activeId === undefined || api.activePanel?.id === activeId) return;
-    applying.current = true;
-    try {
-      api.getPanel(activeId)?.api.setActive();
-    } finally {
-      applying.current = false;
-    }
+    api.getPanel(activeId)?.api.setActive();
   }, [api, activeId, documents]);
 
   useImperativeHandle(ref, () => ({

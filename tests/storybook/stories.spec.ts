@@ -111,6 +111,14 @@ for (const theme of ["light", "dark"]) {
         const recent = canvas.getByText(/^Recently in front: /);
         await expect(recent).toHaveText(/^Recently in front: Angles\.csv, notes, /);
         await expect(recent).not.toHaveText(/Torsions/);
+        // Restoring a stored arrangement is not the user bringing a document forward:
+        // the document the host keeps in front stays there.
+        await canvas.getByRole("button", { name: "Store this arrangement" }).click();
+        await tab("3D structure").click();
+        await expect(recent).toHaveText(/^Recently in front: structure, Angles\.csv, /);
+        await canvas.getByRole("button", { name: "Reopen the stored arrangement" }).click();
+        await expect(tab("3D structure")).toHaveAttribute("aria-selected", "true");
+        await expect(recent).toHaveText(/^Recently in front: structure, Angles\.csv, /);
         // Ctrl+Shift+Arrow moves the active document into the adjacent pane.
         await tab("Sketch").click();
         await page.keyboard.press("Control+Shift+ArrowRight");

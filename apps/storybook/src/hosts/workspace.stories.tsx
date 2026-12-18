@@ -1,7 +1,7 @@
 import { Body1, Button, Field, Textarea, makeStyles, tokens } from "@fluentui/react-components";
 import { CubeRegular, DocumentTableRegular, DrawShapeRegular, NotepadRegular } from "@fluentui/react-icons";
 import {
-  Workspace, WorkspaceDocumentActions, type WorkspaceDocument, type WorkspaceHandle,
+  Workspace, WorkspaceDocumentActions, type WorkspaceDocument, type WorkspaceHandle, type WorkspaceLayout,
 } from "@molcrafts/ui/workspace";
 import { useCallback, useRef, useState } from "react";
 import type { Meta, StoryObj } from "storybook-react-rsbuild";
@@ -39,6 +39,9 @@ function NotebookHost() {
   const [notes, setNotes] = useState("Bond lengths are in Å.");
   const [pending, setPending] = useState<string | null>(null);
   const [tabs, setTabs] = useState(true);
+  /** A stored arrangement the workspace mounts with, as a host restores one on reload. */
+  const [stored, setStored] = useState<WorkspaceLayout | undefined>();
+  const [mounted, setMounted] = useState<{ layout?: WorkspaceLayout; mount: number }>({ mount: 0 });
   /** The documents the user brought to the front, most recent first. */
   const [recent, setRecent] = useState<string[]>([]);
   const bringForward = (id: string | undefined) => {
@@ -79,6 +82,8 @@ function NotebookHost() {
         <Button onClick={() => setDocuments(initial)}>Reopen all</Button>
         <Button onClick={() => workspace.current?.placeBeside("notes", "sketch", "below")}>Notes below the sketch</Button>
         <Body1>Recently in front: {recent.join(", ") || "none"}</Body1>
+        <Button onClick={() => setStored(workspace.current?.layout())}>Store this arrangement</Button>
+        <Button onClick={() => setMounted(({ mount }) => ({ layout: stored, mount: mount + 1 }))}>Reopen the stored arrangement</Button>
         <Button onClick={() => setTabs(shown => !shown)}>{tabs ? "Hide tabs" : "Show tabs"}</Button>
         <Button onClick={() => { setDocuments(docs => preview(docs, "Bonds.csv")); bringForward("Bonds.csv"); }}>Preview Bonds.csv</Button>
         <Button onClick={() => { setDocuments(docs => preview(docs, "Angles.csv")); bringForward("Angles.csv"); }}>Preview Angles.csv</Button>
@@ -89,6 +94,7 @@ function NotebookHost() {
     </div>
     <div className={styles.workspace}>
       <Workspace
+        key={mounted.mount} initialLayout={mounted.layout}
         ref={workspace} aria-label="Documents" documents={documents} renderDocument={renderDocument} onCloseRequest={close} tabs={tabs}
         activeId={recent[0]} onActiveChange={bringForward}
         onPinRequest={id => setDocuments(docs => docs.map(doc => doc.id === id ? { ...doc, preview: false } : doc))}
