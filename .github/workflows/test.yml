@@ -44,9 +44,8 @@ jobs:
         with:
           node-version: "24"
           install: "false"
+      # The pnpm version is package.json's packageManager.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11.25.0
       # uv for `molci snapshot`; Python 3.12+ for actions/report.
       - uses: MolCrafts/molcrafts-ci/actions/setup-python@f545bed45f7b6314d81b926fdb7e819f040eeafd
       - run: pnpm install --frozen-lockfile
