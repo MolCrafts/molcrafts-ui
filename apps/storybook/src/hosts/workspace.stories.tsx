@@ -82,6 +82,7 @@ function NotebookHost() {
         <Button onClick={() => setDocuments(initial)}>Reopen all</Button>
         <Button onClick={() => workspace.current?.placeBeside("notes", "sketch", "below")}>Notes below the sketch</Button>
         <Body1>Recently in front: {recent.join(", ") || "none"}</Body1>
+        <Button onClick={() => setDocuments(docs => docs.filter(doc => doc.id !== "Angles.csv"))}>Close Angles.csv</Button>
         <Button onClick={() => setStored(workspace.current?.layout())}>Store this arrangement</Button>
         <Button onClick={() => setMounted(({ mount }) => ({ layout: stored, mount: mount + 1 }))}>Reopen the stored arrangement</Button>
         <Button onClick={() => setTabs(shown => !shown)}>{tabs ? "Hide tabs" : "Show tabs"}</Button>

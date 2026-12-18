@@ -253,11 +253,12 @@ function PaneActions({ activePanel, group }: IDockviewHeaderActionsProps) {
   const pane = group.id;
   const slot = useCallback((element: HTMLDivElement | null) => setSlot(pane, element), [setSlot, pane]);
   const close = activePanel && closeAction(host, activePanel.id);
+  const doc = activePanel && host.documents.get(activePanel.id);
   return (
     <div className={styles.actions}>
       <div ref={slot} className={styles.documentActions} />
       {close && activePanel && (
-        <Tooltip content={`Close ${titleOf(host, activePanel)}`} relationship="label">
+        <Tooltip content={`Close ${doc ? tabName(doc) : titleOf(host, activePanel)}`} relationship="label">
           <Button appearance="subtle" size="small" icon={<Dismiss16Regular />} onClick={() => close(activePanel.id)} />
         </Tooltip>
       )}

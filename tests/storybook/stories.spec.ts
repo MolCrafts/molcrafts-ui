@@ -82,7 +82,7 @@ for (const theme of ["light", "dark"]) {
         await tab("Notes.md").click();
         await region.getByRole("textbox", { name: "Notes" }).fill("Edited.");
         await expect(tab("Notes.md, unsaved changes")).toBeVisible();
-        await region.getByRole("button", { name: "Close Notes.md" }).click();
+        await region.getByRole("button", { name: "Close Notes.md, unsaved changes" }).click();
         await expect(canvas.getByText("Discard changes to notes?")).toBeVisible();
         await canvas.getByRole("button", { name: "Keep" }).click();
         await expect(tab("Notes.md, unsaved changes")).toBeVisible();
@@ -139,6 +139,14 @@ for (const theme of ["light", "dark"]) {
         await tab("Notes.md, unsaved changes").focus();
         await page.keyboard.press("Delete");
         await expect(canvas.getByText("Discard changes to notes?")).toBeVisible();
+        // The host closing another document leaves the focus in the one being edited.
+        await canvas.getByRole("button", { name: "Keep" }).click();
+        await tab("Notes.md, unsaved changes").press("Enter");
+        const notes = region.getByRole("textbox", { name: "Notes" });
+        await notes.focus();
+        await canvas.getByRole("button", { name: "Close Angles.csv" }).evaluate(button => (button as HTMLElement).click());
+        await expect(tab("Angles.csv")).toHaveCount(0);
+        await expect(notes).toBeFocused();
       } else if (id.startsWith("hosts-embedded-preview")) {
         const mark = canvas.getByRole("img", { name: "MolPlot" });
         await mark.focus();
