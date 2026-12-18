@@ -329,6 +329,11 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
   );
 
   function onReady({ api: ready }: DockviewReadyEvent) {
+    // Announcements are off, yet Dockview keeps its live regions; the empty
+    // assertive one would stand in the page as a permanent alert.
+    for (const region of root.current?.querySelectorAll(".dv-live-region, .dv-live-region-assertive") ?? []) {
+      region.remove();
+    }
     if (initialLayout) ready.fromJSON(initialLayout);
     ready.onDidActivePanelChange(({ panel }) => {
       if (!applying.current) callbacks.current.onActiveChange?.(panel?.id);
@@ -390,6 +395,9 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
     if (!api) return;
     const show = (group: DockviewGroupPanel) => {
       group.model.header.hidden = !tabs;
+      // A pane is a group of tabs, not a landmark: the documents name their
+      // own regions, and a pane named after its tab would repeat that name.
+      group.element.setAttribute("role", "group");
     };
     api.groups.forEach(show);
     const added = api.onDidAddGroup(show);
@@ -452,6 +460,9 @@ export const Workspace = forwardRef<WorkspaceHandle, WorkspaceProps>(function Wo
           theme={{ name: "molcrafts", className: styles.root }}
           defaultRenderer="always"
           disableFloatingGroups
+          // The host opens and closes documents; it announces what it chooses
+          // to, and no empty assertive region stands in the page.
+          announcements={false}
           onReady={onReady}
         />
       </div>

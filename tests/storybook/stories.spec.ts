@@ -64,6 +64,10 @@ for (const theme of ["light", "dark"]) {
         const region = canvas.getByRole("region", { name: "Documents" });
         const tab = (name: string) => region.getByRole("tab", { name, exact: true });
         await expect(region.getByRole("tab")).toHaveCount(3);
+        // Panes are groups, not landmarks named like their documents, and no empty alert stands in the page.
+        await expect(region.getByRole("region")).toHaveCount(0);
+        await expect(region.getByRole("group", { name: "Sketch" })).toBeVisible();
+        await expect(canvas.getByRole("alert")).toHaveCount(0);
         // Without tab strips the documents stay mounted, and come back with them.
         await canvas.getByRole("button", { name: "Hide tabs" }).click();
         await expect(region.getByRole("tab")).toHaveCount(0);
