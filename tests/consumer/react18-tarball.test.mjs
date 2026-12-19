@@ -35,13 +35,15 @@ for (const version of ["18.0.0", "18.3.1"]) {
       assert.deepEqual(copies.map(([path, pkg]) => [path, pkg.version]), [["node_modules/" + name, version]]);
     }
     await mkdir(join(dir, "src"));
-    for (const file of ["brand.ts", "document-theme.ts", "document.css"]) {
+    for (const file of ["brand.ts", "document-theme.ts", "document.css", "css.d.ts"]) {
       await copyFile(new URL("src/" + file, app), join(dir, "src", file));
     }
     await copyFile(new URL("src/molplot-mark.svg", app), join(dir, "molplot-mark.svg"));
     await copyFile(new URL("react18-panel.tsx", app), join(dir, "panel.tsx"));
     await copyFile(new URL("../../tsconfig.base.json", import.meta.url), join(dir, "tsconfig.json"));
-    const tsc = fileURLToPath(import.meta.resolve("typescript/bin/tsc"));
+    // TypeScript 7 exports no bin subpath: find tsc beside its package.json.
+    const typescript = new URL(".", import.meta.resolve("typescript/package.json"));
+    const tsc = fileURLToPath(new URL(JSON.parse(await readFile(new URL("package.json", typescript), "utf8")).bin.tsc, typescript));
     execFileSync(process.execPath, [tsc, "--noEmit", "--skipLibCheck", "false"], { cwd: dir, stdio: "inherit" });
 
     // DSH bundles the JSX runtime and React DOM. Its loader supplies the bare React import.

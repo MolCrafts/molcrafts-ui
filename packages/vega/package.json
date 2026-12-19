@@ -29,7 +29,7 @@
   "sideEffects": false,
   "dependencies": {
     "@molcrafts/ui": "workspace:*",
-    "vega": "6.4.0"
+    "vega": "6.4.3"
   },
   "peerDependencies": {
     "@fluentui/react-components": "^9.75.3",
@@ -37,11 +37,11 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@rslib/core": "1.0.3",
+    "@rslib/core": "1.1.3",
     "@rsbuild/plugin-react": "2.1.1",
-    "@types/react": "19.2.18",
-    "react": "19.2.8",
-    "typescript": "5.9.3",
+    "@types/react": "19.3.4",
+    "react": "19.3.1",
+    "typescript": "7.1.2",
     "@fluentui/react-components": "9.75.3"
   },
   "scripts": {

@@ -4,7 +4,11 @@
     "src"
   ],
   "libraries": {
-    "@griffel/shadow-dom": "Render Fluent styles inside the embed shadow root."
+    "@griffel/shadow-dom": "Render Fluent styles inside the embed shadow root.",
+    "dockview-react": "Panes of tabs a user splits, resizes and rearranges in the workspace."
+  },
+  "foreignProperties": {
+    "--dv-": "Dockview theme variables, set from the host's Fluent tokens."
   },
   "brand": "src/preview/brand.ts"
 }

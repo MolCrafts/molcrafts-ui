@@ -40,9 +40,13 @@ async function notices(names, require) {
   }
   return sections.join("\n");
 }
+// Packages whose files a build copies into the distribution (packages/ui's
+// rslib.config.ts inlines Dockview's stylesheet): their notices ship with it.
+const embedded = { "packages/ui": ["dockview-react"] };
 const plan = JSON.parse(await readFile(join(root, "release/plan.json"), "utf8"));
 for (const { directory } of plan.packages) {
   const manifest = JSON.parse(await readFile(join(root, `${directory}/package.json`), "utf8"));
-  const text = await notices(Object.keys(manifest.dependencies), createRequire(join(root, `${directory}/package.json`)));
+  const names = [...Object.keys(manifest.dependencies), ...(embedded[directory] ?? [])];
+  const text = await notices(names, createRequire(join(root, `${directory}/package.json`)));
   await writeFile(join(root, `${directory}/THIRD_PARTY_NOTICES.md`), text.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "").trimEnd() + "\n");
 }

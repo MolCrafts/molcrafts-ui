@@ -23,7 +23,7 @@
     "directory": "packages/conformance"
   },
   "dependencies": {
-    "@babel/parser": "7.29.9",
-    "parse5": "7.3.0"
+    "@babel/parser": "8.1.9",
+    "parse5": "8.1.1"
   }
 }

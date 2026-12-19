@@ -13,7 +13,7 @@ Use [MolCrafts choices within Fluent UI](docs/design-constitution.md) and [refac
 
 ## Validation
 
-Use Node 24+, pnpm 11.25.0 and Playwright Chromium.
+Use Node 24+, pnpm 12.30.1 and Playwright Chromium.
 
 ```sh
 pnpm install --frozen-lockfile
