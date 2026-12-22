@@ -9,19 +9,19 @@
   },
   "dependencies": {
     "@molcrafts/ui": "workspace:*",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "@molcrafts/ui-vega": "workspace:*",
     "@molcrafts/ui-vega-lite": "workspace:*",
     "@fluentui/react-components": "9.75.3",
-    "@fluentui/web-components": "3.2.5",
-    "@fluentui/react-icons": "2.0.347"
+    "@fluentui/web-components": "3.2.8",
+    "@fluentui/react-icons": "2.0.348"
   },
   "devDependencies": {
-    "@rsbuild/core": "2.2.12",
+    "@rsbuild/core": "2.3.10",
     "@rsbuild/plugin-react": "2.1.1",
-    "@types/react": "19.2.18",
-    "@types/react-dom": "19.2.4",
-    "typescript": "5.9.3"
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.1.2"
   }
 }

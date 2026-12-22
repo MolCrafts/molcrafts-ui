@@ -1,6 +1,6 @@
 {
   "name": "@molcrafts/ui-conformance",
-  "version": "0.2.0-alpha.0",
+  "version": "0.2.0-alpha.1",
   "private": true,
   "type": "module",
   "description": "Development tool: checks a MolCrafts UI source tree against the static clauses of the Fluent UI constitution. Not published; run it from this repository.",
@@ -23,7 +23,7 @@
     "directory": "packages/conformance"
   },
   "dependencies": {
-    "@babel/parser": "7.29.9",
-    "parse5": "7.3.0"
+    "@babel/parser": "8.1.9",
+    "parse5": "8.1.1"
   }
 }

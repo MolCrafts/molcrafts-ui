@@ -1,12 +1,13 @@
 {
-  "@molcrafts/ui/preview": 9357,
-  "@molcrafts/ui/shadow": 5161,
-  "@molcrafts/ui/react-error": 999,
-  "@molcrafts/ui/native-error": 24756,
-  "@molcrafts/ui-vega": 196551,
-  "@molcrafts/ui-vega/preset": 2306,
-  "@molcrafts/ui-vega/view": 185018,
-  "@molcrafts/ui-vega-lite": 281195,
-  "@molcrafts/ui-vega-lite/element": 299835,
-  "@molcrafts/ui-vega-lite/browser.js": 295996
+  "@molcrafts/ui/preview": 9147,
+  "@molcrafts/ui/shadow": 5350,
+  "@molcrafts/ui/react-error": 702,
+  "@molcrafts/ui/native-error": 24301,
+  "@molcrafts/ui/workspace": 113143,
+  "@molcrafts/ui-vega": 197516,
+  "@molcrafts/ui-vega/preset": 2277,
+  "@molcrafts/ui-vega/view": 185522,
+  "@molcrafts/ui-vega-lite": 291424,
+  "@molcrafts/ui-vega-lite/element": 315392,
+  "@molcrafts/ui-vega-lite/browser.js": 310144
 }

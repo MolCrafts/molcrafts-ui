@@ -26,7 +26,7 @@ the integration that lets Fluent run inside a shadow root or an embedded
 viewer, one presentation of errors, and a checker that holds every MolCrafts
 front end to the same recorded choices.
 
-The packages are pre-release, at version 0.2.0-alpha.0. The step from 0.1 is a
+The packages are pre-release, at version 0.2.0-alpha.1. The step from 0.1 is a
 breaking change, and the products that consume the packages are still
 migrating.
 
@@ -62,7 +62,7 @@ describes the procedure.
 
 ## Building from source
 
-Node.js 24 or later and pnpm 11.25.0 are required. The browser test suites
+Node.js 24 or later and pnpm 12.30.1 are required. The browser test suites
 additionally need the Chromium build of Playwright.
 
 ```bash
@@ -147,6 +147,17 @@ node ../molcrafts-ui/packages/conformance/src/cli.mjs packages/ui/ui-conformance
     to `:host`, renders Griffel styles into the root, keeps portals inside it,
     enables shadow-aware keyboard focus and returns focus when an overlay
     closes
+  - Workspace (`/workspace`): `Workspace` opens the host's documents as tabs
+    in panes the user splits, resizes and rearranges by dragging or with
+    Ctrl+Shift+Arrow; the host owns the documents, their content and close
+    decisions, a hidden document stays mounted, a document can open beside
+    another or offer no close action, a tab can carry an icon, a tooltip
+    and the italic preview state the next opened document replaces in
+    place, a document's commands sit at the end of its pane's tab strip
+    (`WorkspaceDocumentActions`), new tabs open after the one in front, only
+    the user's own changes of the document in front are reported, the tab
+    strips can be hidden for a surface without chrome, and the arrangement
+    can be stored and restored
   - Error bars: `ErrorBar` for React (`/react-error`) and
     `createNativeErrorBar` for a document or shadow root (`/native-error`),
     both taking one sentence, an optional explanation, a technical detail

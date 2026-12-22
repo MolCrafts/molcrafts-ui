@@ -60,6 +60,93 @@ for (const theme of ["light", "dark"]) {
         await expect(details).toBeFocused();
         await expect(canvas.getByRole("dialog")).toHaveCount(0);
         await expect(units).toBeVisible();
+      } else if (id.startsWith("hosts-workspace")) {
+        const region = canvas.getByRole("region", { name: "Documents" });
+        const tab = (name: string) => region.getByRole("tab", { name, exact: true });
+        await expect(region.getByRole("tab")).toHaveCount(3);
+        // Panes are groups, not landmarks named like their documents, and no empty alert stands in the page.
+        await expect(region.getByRole("region")).toHaveCount(0);
+        await expect(region.getByRole("group", { name: "Sketch" })).toBeVisible();
+        await expect(canvas.getByRole("alert")).toHaveCount(0);
+        // Without tab strips the documents stay mounted, and come back with them.
+        await canvas.getByRole("button", { name: "Hide tabs" }).click();
+        await expect(region.getByRole("tab")).toHaveCount(0);
+        await expect(region.getByText("A 2D drawing of the molecule.")).toBeVisible();
+        await canvas.getByRole("button", { name: "Show tabs" }).click();
+        await expect(region.getByRole("tab")).toHaveCount(3);
+        // The structure opens in its own pane, beside the sketch.
+        const sketch = (await tab("Sketch").boundingBox())!;
+        const structure = (await tab("3D structure").boundingBox())!;
+        expect(structure.x).toBeGreaterThan(sketch.x + sketch.width);
+        // An edited document is marked, and the host asks before it closes.
+        await tab("Notes.md").click();
+        await region.getByRole("textbox", { name: "Notes" }).fill("Edited.");
+        await expect(tab("Notes.md, unsaved changes")).toBeVisible();
+        await region.getByRole("button", { name: "Close Notes.md, unsaved changes" }).click();
+        await expect(canvas.getByText("Discard changes to notes?")).toBeVisible();
+        await canvas.getByRole("button", { name: "Keep" }).click();
+        await expect(tab("Notes.md, unsaved changes")).toBeVisible();
+        // A document's actions show in its pane's strip only while it is in front.
+        const commands = region.getByRole("toolbar", { name: "Document commands" });
+        await expect(commands.getByRole("button", { name: "Save notes" })).toBeVisible();
+        await tab("3D structure").click();
+        await expect(region.getByRole("button", { name: "Save notes" })).toHaveCount(0);
+        await expect(commands).toHaveCount(0);
+        // A new tab opens after the one in front; a preview tab is replaced in place and kept by a double click.
+        await canvas.getByRole("button", { name: "Preview Bonds.csv" }).click();
+        const peek = (await tab("Bonds.csv, preview").boundingBox())!;
+        expect(peek.x).toBeLessThan((await tab("Notes.md, unsaved changes").boundingBox())!.x);
+        // Behind another tab the preview still keeps its place.
+        await tab("Notes.md, unsaved changes").click();
+        await canvas.getByRole("button", { name: "Preview Angles.csv" }).click();
+        await expect(tab("Bonds.csv, preview")).toHaveCount(0);
+        expect((await tab("Angles.csv, preview").boundingBox())!.x).toBe(peek.x);
+        await tab("Angles.csv, preview").dblclick();
+        await expect(tab("Angles.csv")).toBeVisible();
+        // A tab the host opens behind the one it keeps in front stays behind.
+        await canvas.getByRole("button", { name: "Open Torsions.csv behind" }).click();
+        await expect(tab("Torsions.csv")).toHaveAttribute("aria-selected", "false");
+        await expect(tab("Angles.csv")).toHaveAttribute("aria-selected", "true");
+        // Only the user's own changes of the document in front are reported.
+        const recent = canvas.getByText(/^Recently in front: /);
+        await expect(recent).toHaveText(/^Recently in front: Angles\.csv, notes, /);
+        await expect(recent).not.toHaveText(/Torsions/);
+        // Restoring a stored arrangement is not the user bringing a document forward:
+        // the document the host keeps in front stays there.
+        await canvas.getByRole("button", { name: "Store this arrangement" }).click();
+        await tab("3D structure").click();
+        await expect(recent).toHaveText(/^Recently in front: structure, Angles\.csv, /);
+        await canvas.getByRole("button", { name: "Reopen the stored arrangement" }).click();
+        await expect(tab("3D structure")).toHaveAttribute("aria-selected", "true");
+        await expect(recent).toHaveText(/^Recently in front: structure, Angles\.csv, /);
+        // Ctrl+Shift+Arrow moves the active document into the adjacent pane.
+        await tab("Sketch").click();
+        await page.keyboard.press("Control+Shift+ArrowRight");
+        const moved = (await tab("Sketch").boundingBox())!;
+        expect(moved.y).toBe((await tab("3D structure").boundingBox())!.y);
+        expect(moved.x).toBeGreaterThan(sketch.x + sketch.width);
+        // Closing a document hands the focus to the one now in front.
+        await tab("3D structure").click();
+        await region.getByRole("button", { name: "Close 3D structure" }).click();
+        await expect(tab("3D structure")).toHaveCount(0);
+        expect(await region.evaluate(el => el.contains(document.activeElement))).toBe(true);
+        // A document that cannot close offers no close action.
+        await tab("Sketch").click();
+        await expect(region.getByRole("button", { name: "Close Sketch" })).toHaveCount(0);
+        await page.keyboard.press("Delete");
+        await expect(tab("Sketch")).toBeVisible();
+        // Delete on a focused tab asks to close it.
+        await tab("Notes.md, unsaved changes").focus();
+        await page.keyboard.press("Delete");
+        await expect(canvas.getByText("Discard changes to notes?")).toBeVisible();
+        // The host closing another document leaves the focus in the one being edited.
+        await canvas.getByRole("button", { name: "Keep" }).click();
+        await tab("Notes.md, unsaved changes").press("Enter");
+        const notes = region.getByRole("textbox", { name: "Notes" });
+        await notes.focus();
+        await canvas.getByRole("button", { name: "Close Angles.csv" }).evaluate(button => (button as HTMLElement).click());
+        await expect(tab("Angles.csv")).toHaveCount(0);
+        await expect(notes).toBeFocused();
       } else if (id.startsWith("hosts-embedded-preview")) {
         const mark = canvas.getByRole("img", { name: "MolPlot" });
         await mark.focus();

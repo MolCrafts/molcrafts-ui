@@ -180,6 +180,20 @@ test("C3.4 raw colors outside declared scientific data", async () => {
   ]);
 });
 
+test("C3.4 reads style sheets embedded in scripts", async () => {
+  const findings = await run({ "src/panel.ts": `
+    const css = \`
+      #loading.busy { background: rgba(0, 0, 0, .58); }
+      #fade .spinner { border: 3px solid var(--colorNeutralStroke1); border-top-color: #4aa3ff; }
+      .label { color: white; }
+    \`;
+    element.style.cssText = "position: fixed; color: #abc";
+    const text = "Open: issue #123; then retry";` });
+  assert.deepEqual(findings.map((item) => `${item.line} ${item.message.replace("raw color ", "")}`).sort(), [
+    "3 rgba()", "4 #4aa3ff", "5 white", "7 #abc",
+  ]);
+});
+
 test("C3.4 the declared brand ramp holds the product's brand colors", async () => {
   const files = { "src/theme/brand.ts": 'export const brand = { 10: "#020305", 80: "#0f6cbd", 160: "#cfe4fa" };' };
   assert.deepEqual(rules(await run(files)), ["C3.4", "C3.4", "C3.4"]);

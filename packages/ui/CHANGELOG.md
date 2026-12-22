@@ -1,5 +1,12 @@
 # @molcrafts/ui
 
+## 0.2.0-alpha.1
+
+### Minor Changes
+
+- Failures, loading states and chart values use Fluent's own components as they come. `ErrorBar` and `createNativeErrorBar` keep the default layout, type and colors of Fluent's message bar and accordion, and a long diagnostic scrolls from the keyboard. The Vega viewers show Fluent's spinner while loading and Fluent's tooltip for mark values, and `<molcrafts-chart>` shows Fluent's spinner. Workspace tabs close with a Fluent button and mark unsaved changes with a Fluent badge. Tab and preview titles show their full text in a Fluent tooltip instead of the browser's `title`.
+- a06a578: Add `@molcrafts/ui/workspace`: `Workspace` opens a host's documents as tabs in panes the user splits, resizes and rearranges (Dockview), for MolVis's 2D sketch beside its 3D stage and Molab's editors.
+
 ## 0.2.0-alpha.0
 
 ### Minor Changes
