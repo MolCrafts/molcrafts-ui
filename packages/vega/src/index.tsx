@@ -33,6 +33,8 @@ export interface VegaViewProps extends Omit<ComponentProps<"div">, "children" | 
   description?: string;
   width?: number;
   height?: number;
+  /** Positive plot width / height. Overrides `height` and follows the available plot width. */
+  aspectRatio?: number;
   renderer?: ChartRenderer;
   data?: ChartData;
   signals?: ChartSignals;
@@ -85,7 +87,8 @@ const useStyles = makeStyles({
   },
   frame: { display: "flex", flexDirection: "column", justifyContent: "flex-start" },
   spaced: { marginTop: tokens.spacingVerticalS },
-  canvas: { width: "100%", overflow: "hidden" },
+  // Block display: an inline plot adds a line gap below itself, which breaks the ratio.
+  canvas: { width: "100%", overflow: "hidden", "& svg.marks, & canvas.marks": { display: "block" } },
   status: { marginBlock: "auto", paddingBlock: tokens.spacingVerticalS },
   empty: { display: "grid", justifyItems: "start", gap: tokens.spacingVerticalXS },
   description: { margin: `${tokens.spacingVerticalS} 0 0` },
@@ -107,7 +110,7 @@ const tooltipText = (value: unknown): string => {
 
 /** One optional Vega runtime. No Vega-Lite compiler or embed dependency. */
 export function VegaView({
-  spec, label, labelHidden = false, description, width, height = 240, renderer = "svg", data, signals,
+  spec, label, labelHidden = false, description, width, height = 240, aspectRatio, renderer = "svg", data, signals,
   signalNames = [], onSignalChange, onReady, onError, viewRef, loading = false, empty,
   loadingFallback = "Loading chart…",
   style, ref, className, tabIndex, onFocus, onBlur,
@@ -115,6 +118,7 @@ export function VegaView({
   ...props
 }: VegaViewProps) {
   const styles = useStyles();
+  const ratio = aspectRatio && Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : undefined;
   const titleId = useId();
   const descriptionId = useId();
   const host = useRef<HTMLDivElement>(null);
@@ -173,15 +177,26 @@ export function VegaView({
       for (const name of JSON.parse(signalKey) as string[]) active.addSignalListener(name, (name, value) => {
         if (alive()) callbacks.current.onSignalChange?.(name, value);
       });
+      // Ignore height changes caused by Vega itself. Resize the existing view, so
+      // pointer selections, signal listeners and the export handle stay live.
+      let lastWidth = 0;
       const size = () => {
-        if (!active || !alive()) return;
-        active.width(width ?? Math.max(1, container.clientWidth)).height(height);
-        void active.resize().runAsync().catch(failure => { if (alive()) report(failure); });
+        if (!active || !alive()) return false;
+        const next = width ?? Math.max(1, container.clientWidth);
+        if (next === lastWidth) return false;
+        lastWidth = next;
+        active.width(next).height(ratio ? Math.max(1, Math.round(next / ratio)) : height);
+        return true;
       };
-      active.width(width ?? Math.max(1, container.clientWidth)).height(height);
+      size();
       await updateInputs();
       if (!alive()) return;
-      if (width === undefined) { resize = new ResizeObserver(size); resize.observe(container); }
+      if (width === undefined) {
+        resize = new ResizeObserver(() => {
+          if (active && size()) void active.resize().runAsync().catch(failure => { if (alive()) report(failure); });
+        });
+        resize.observe(container);
+      }
       setPending(false); callbacks.current.onReady?.(active);
     })().catch(failure => { if (!cancelled) { active?.finalize(); if (view.current === active) view.current = null; report(failure); } });
     return () => {
@@ -189,7 +204,7 @@ export function VegaView({
       if (view.current === active) view.current = null;
       generation.remove();
     };
-  }, [spec, theme, renderer, width, height, loading, empty, signalKey]);
+  }, [spec, theme, renderer, width, height, ratio, loading, empty, signalKey]);
 
   useEffect(() => {
     const active = view.current;
@@ -213,8 +228,8 @@ export function VegaView({
     onFocus={onFocus} onBlur={onBlur}
     style={{ width: width === undefined ? "100%" : `calc(${width}px + 2 * ${tokens.spacingHorizontalS})`, ...style }}>
     <p id={titleId} className={labelHidden ? styles.hidden : styles.title}>{label}</p>
-    <div className={mergeClasses(styles.frame, !labelHidden && styles.spaced)} style={{ minHeight: height }}>
-      <div ref={canvasHost} aria-hidden="true" className={styles.canvas} style={{ flex: state === "ready" ? "1 0 auto" : "0 0 0px", minHeight: state === "ready" ? height : 0 }} />
+    <div className={mergeClasses(styles.frame, !labelHidden && styles.spaced)} style={ratio ? { aspectRatio: ratio } : { minHeight: height }}>
+      <div ref={canvasHost} aria-hidden="true" className={styles.canvas} style={{ flex: state === "ready" ? "1 0 auto" : "0 0 0px", minHeight: state === "ready" && !ratio ? height : 0 }} />
       {state === "loading" && <div role="status" className={styles.status}>
         <Spinner size="tiny" label={{ children: loadingFallback }} />
       </div>}

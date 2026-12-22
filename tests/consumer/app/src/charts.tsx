@@ -97,6 +97,7 @@ function Charts() {
           height={150} viewRef={handle} data={data} signals={signals} signalNames={["offset"]}
           onSignalChange={(_, value) => setSignal(Number(value))} onReady={() => setReady(n => n + 1)} />}
         <VegaLiteView label="Vega-Lite measurements" description="Values 2, 4 and 1." spec={lite} height={160} />
+        <VegaLiteView label="Proportional measurements" labelHidden spec={lite} aspectRatio={4 / 3} />
         <VegaView label="Canvas measurements" spec={raw} height={100} renderer="canvas" />
         <VegaView label="Loading measurements" spec={raw} loading height={20} />
         <VegaView label="Empty measurements" spec={raw} empty={empty ? { density: "panel", message: "No measurements",
