@@ -29,7 +29,11 @@ is aria-hidden. Tooltip strings and objects are rendered as React text, never
 injected HTML. A tooltip does not replace the accessible data alternative.
 
 Width defaults to the available container and follows ResizeObserver. Height defaults
-to 240 CSS pixels. Explicit width/height select chart view dimensions; specs can
+to 240 CSS pixels. For a plot that keeps its proportions, pass `aspectRatio={4 / 3}` and
+give the specification `autosize: { type: "fit", contains: "padding" }`. A positive
+finite ratio takes precedence over `height`; it covers the plot, without the title and
+caption. Resizing keeps the same View and its signals. `VegaLiteView` accepts the same
+prop for single plots. Explicit width/height select chart view dimensions; specs can
 supply their own autosize behavior. Pass stable objects/factories to avoid unnecessary
 recreation. New spec/renderer/theme replaces the View; data/signals update it in place.
 Removed data/signal keys are not reset implicitly: pass empty data or a reset value.

@@ -61,6 +61,27 @@ test("the viewers render, update, resize, export and recover", async ({ page }) 
   expect(failures).toEqual([]);
 });
 
+test("a chart with an aspect ratio keeps it, and its View, when the container resizes", async ({ page }) => {
+  await page.goto("/charts");
+  const figure = page.getByRole("figure", { name: "Proportional measurements" });
+  await expect(figure).toHaveAttribute("data-chart-state", "ready");
+  const plot = figure.locator("svg.marks");
+  const measure = () => plot.evaluate(svg => {
+    const { width, height } = svg.getBoundingClientRect();
+    return { width, ratio: width / height, gap: svg.closest("[aria-hidden]")!.parentElement!.getBoundingClientRect().height - height };
+  });
+  const wide = await measure();
+  expect(wide.ratio).toBeCloseTo(4 / 3, 1);
+  expect(Math.abs(wide.gap)).toBeLessThan(1);
+  const mount = await figure.locator("[aria-hidden] > div").first().elementHandle();
+  await page.getByRole("button", { name: "Resize chart" }).click();
+  await expect.poll(async () => (await measure()).width).toBeLessThan(wide.width - 100);
+  const narrow = await measure();
+  expect(narrow.ratio).toBeCloseTo(4 / 3, 1);
+  expect(Math.abs(narrow.gap)).toBeLessThan(1);
+  expect(await mount!.evaluate(node => node.isConnected)).toBe(true);
+});
+
 test("C9.2 chart chrome follows the Fluent theme; C9.1 data colors and the export do not", async ({ page }) => {
   await open(page);
   const native = figure(page, "Native Vega measurements");
