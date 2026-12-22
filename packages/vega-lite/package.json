@@ -1,6 +1,6 @@
 {
   "name": "@molcrafts/ui-vega-lite",
-  "version": "0.2.0-alpha.0",
+  "version": "0.2.0-alpha.1",
   "type": "module",
   "description": "Optional MolCrafts vega-lite React chart adapter",
   "license": "BSD-3-Clause",

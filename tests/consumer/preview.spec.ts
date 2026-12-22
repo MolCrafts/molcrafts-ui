@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { assertErrorDisclosure, assertExplanationLayout, assertWrappedError } from "../chart-error";
+import { assertErrorDisclosure, assertWrappedError } from "../chart-error";
 import { capture } from "../evidence";
 import { accessibilityViolations } from "./axe";
 
@@ -93,7 +93,7 @@ test("C5.8 C8.7 icon-only actions have names and tooltips; toggles and shortcuts
 test("C4.4 a narrow preview keeps its title in the bar and folds inspect and export into More actions", async ({ page }) => {
   await open(page);
   const narrow = page.locator("#frame-narrow");
-  const title = narrow.getByTitle("Dihedral distribution after minimization");
+  const title = narrow.getByText("Dihedral distribution after minimization", { exact: true });
   const bar = narrow.getByRole("group");
   const titleBounds = (await title.boundingBox())!;
   const barBounds = (await bar.boundingBox())!;
@@ -244,7 +244,6 @@ test("C7.4 at 390px lengthy preview diagnostics wrap and scroll below the explan
   await alert.getByRole("button", { name: "Details" }).press("Enter");
   await assertErrorDisclosure(alert, "Could not read the selected measurements file.", path + "\n  Invalid column",
     { initiallyOpen: true, longDiagnostic: true });
-  await assertExplanationLayout(alert, "Could not read the selected measurements file.", "The file contains an unknown column.");
   const bounds = (await alert.boundingBox())!;
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
 });

@@ -25,7 +25,7 @@ export default defineConfig({
   source: {
     entry: { index: ["./src/**/*.ts", "./src/**/*.tsx"] },
     define: {
-      ...Object.fromEntries(["diamond_dismiss_20_filled", "chevron_right_20_regular", "dismiss_20_regular"].map(name => [
+      ...Object.fromEntries(["diamond_dismiss_20_filled", "dismiss_20_regular"].map(name => [
         "FLUENT_" + name.toUpperCase(),
         JSON.stringify(readFileSync(new URL(import.meta.resolve(`@fluentui/svg-icons/icons/${name}.svg`)), "utf8")),
       ])),

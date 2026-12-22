@@ -1,6 +1,6 @@
 # Local release preparation
 
-The three publishable BSD-3-Clause packages share version `0.2.0-alpha.0` and the Changesets fixed group. The workspace, Storybook, the consumer fixture and the conformance checker are private; the checker is a development tool run from a checkout. The release plan lists packages in installation and publication order. [Release plan](../release/plan.json)
+The three publishable BSD-3-Clause packages share version `0.2.0-alpha.1` and the Changesets fixed group. The workspace, Storybook, the consumer fixture and the conformance checker are private; the checker is a development tool run from a checkout. The release plan lists packages in installation and publication order. [Release plan](../release/plan.json)
 
 | Package | Distributed surface |
 | --- | --- |

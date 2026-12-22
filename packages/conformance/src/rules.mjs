@@ -86,6 +86,8 @@ const isCssValue = (value) => CSS_CHARS.test(value) && CSS_SIGNAL.test(value);
 const COLOR_FN = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.+-]/g;
 const NAMED = "white|black|red|green|blue|yellow|orange|purple|pink|gray|grey|silver|maroon|navy|teal|aqua|lime|olive|fuchsia|cyan|magenta|brown";
 const NAMED_CSS = new RegExp(`(?:^|[;{\\s])(?:color|background(?:-color)?|border(?:-[a-z]+)*|outline(?:-color)?|fill|stroke|box-shadow|caret-color|accent-color)\\s*:[^;{}]*?\\b(${NAMED})\\b`, "g");
+/** A literal holding CSS declarations: a style sheet, a `<style>` block or `cssText`. */
+const EMBEDDED_CSS = /(?:^|[;{\s])(?:--)?[a-z][a-z-]*\s*:[^;{}]+;/;
 const NAMED_JS = new RegExp(`\\b(?:color|background|backgroundColor|borderColor|border(?:Top|Bottom|Left|Right)?Color|outlineColor|fill|stroke|caretColor|accentColor)\\s*:\\s*(["'\`])(${NAMED})\\1`, "g");
 
 const PROP_DEF_CSS = /(?:^|[;{\s])(--[A-Za-z0-9_-]+)\s*:\s*([^;{}]+)/g;
@@ -158,16 +160,19 @@ function rawColors(ctx, file, text, code, out, css) {
     }
     for (const match of source.matchAll(COLOR_FN)) report(offset + match.index, `${match[0].split("(")[0]}()`);
   };
-  if (css) {
+  const scanSheet = (source, offset) => {
     // Selectors carry `#id`; only declaration values are colors.
-    for (const match of code.matchAll(/:([^;{}]+)[;}]/g)) scan(match[1], match.index + 1);
-    for (const match of code.matchAll(NAMED_CSS)) report(match.index, match[1]);
-  } else {
+    for (const match of source.matchAll(/:([^;{}]+)(?=[;}]|$)/g)) scan(match[1], offset + match.index + 1);
+    for (const match of source.matchAll(NAMED_CSS)) report(offset + match.index, match[1]);
+  };
+  if (css) scanSheet(code, 0);
+  else {
     for (const literal of literals(code)) {
       const value = literal.value.trim();
       if (HEX_ONLY.test(value)) report(literal.index, value);
       // A longer literal is a CSS value only where it reads as one; "issue #123" is not.
       else if (isCssValue(value)) scan(literal.value, literal.index + 1);
+      else if (EMBEDDED_CSS.test(literal.value)) scanSheet(literal.value, literal.index + 1);
       else for (const match of literal.value.matchAll(COLOR_FN)) report(literal.index + 1 + match.index, `${match[0].split("(")[0]}()`);
     }
     for (const match of code.matchAll(NAMED_JS)) report(match.index, match[2]);

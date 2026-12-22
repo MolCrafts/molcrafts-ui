@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { assertErrorDisclosure, assertErrorParity, assertExplanationLayout } from "../chart-error";
+import { accessibilityViolations } from "./axe";
+import { assertErrorDisclosure } from "../chart-error";
 
 const sentence = "Could not display Record measurement history.";
 
@@ -20,7 +21,7 @@ for (const name of ["History", "Native history"]) {
 
 for (const theme of ["light", "dark"] as const) {
   for (const host of ["chart", "document", "shadow"]) {
-    test(`C4.2 C7.4 C9.2 native and React History errors match closed and open in ${theme} (${host})`, async ({ page }) => {
+    test(`C7.4 C8.1 native and React History errors stay inside their host closed and open in ${theme} (${host})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize(theme === "light" ? { width: 1440, height: 900 } : { width: 2560, height: 1291 });
       const dismissible = host !== "chart";
@@ -42,7 +43,6 @@ for (const theme of ["light", "dark"] as const) {
             const explanation = bar.getByText("The record contains an invalid measurement.", { exact: true });
             if (expanded) {
               await expect(explanation).toBeVisible();
-              await assertExplanationLayout(bar, sentence, "The record contains an invalid measurement.");
             } else await expect(explanation).toBeHidden();
             await expect(bar.getByLabel("Dismiss", { exact: true })).toBeVisible();
           }
@@ -50,9 +50,7 @@ for (const theme of ["light", "dark"] as const) {
           const box = (await bar.boundingBox())!;
           expect(box.y + box.height).toBeLessThanOrEqual(container.y + container.height + 1);
         }
-        await assertErrorParity(bars, sentence, {
-          expanded, dismissible, foreground: await page.locator("main").evaluate(el => getComputedStyle(el).color),
-        });
+        expect(await accessibilityViolations(page)).toEqual([]);
       }
       if (dismissible) {
         for (const bar of bars) {

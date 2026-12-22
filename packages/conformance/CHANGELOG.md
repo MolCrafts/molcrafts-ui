@@ -1,5 +1,11 @@
 # @molcrafts/ui-conformance
 
+## 0.2.0-alpha.1
+
+### Minor Changes
+
+- C3.4 reads the declarations of style sheets embedded in scripts: template-literal CSS, style blocks and cssText strings.
+
 ## 0.2.0-alpha.0
 
 ### Minor Changes

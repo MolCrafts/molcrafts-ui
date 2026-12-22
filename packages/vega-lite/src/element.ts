@@ -175,7 +175,13 @@ export function defineMolcraftsChart(): void {
       this.status.replaceChildren();
       if (state === "loading") {
         this.status.setAttribute("role", "status");
-        this.status.textContent = message;
+        void import("@fluentui/web-components/spinner/define.js");
+        const spinner = document.createElement("fluent-spinner");
+        spinner.setAttribute("size", "tiny");
+        spinner.setAttribute("aria-hidden", "true");
+        const text = document.createElement("div");
+        text.textContent = message;
+        this.status.append(spinner, text);
       }
       if (state === "error" || state === "empty") this.resize.disconnect();
       if (state === "empty") {
