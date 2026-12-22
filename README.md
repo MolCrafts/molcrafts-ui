@@ -26,9 +26,7 @@ the integration that lets Fluent run inside a shadow root or an embedded
 viewer, one presentation of errors, and a checker that holds every MolCrafts
 front end to the same recorded choices.
 
-The packages are pre-release, at version 0.2.0-alpha.1. The step from 0.1 is a
-breaking change, and the products that consume the packages are still
-migrating.
+The packages are pre-release, at version 0.2.0-alpha.1.
 
 ## Installing MolCrafts UI
 
@@ -220,12 +218,10 @@ depend on no plotting engine, and
   rules
 - [MolCrafts choices within Fluent UI](docs/design-constitution.md): the
   numbered clauses that record the design decisions and how each is verified
-- [Fluent UI refactor specification](docs/fluent-ui-refactor-spec.md): the
-  public boundary of the packages and the migration from the 0.1 design
+- [Fluent UI specification](docs/fluent-ui-refactor-spec.md): the public
+  boundary of the packages and the contracts the products follow
 - [Scientific chart integrations](docs/chart-architecture.md): how the viewer,
   the compiler and the chart element divide the work
-- [Fluent UI adoption assessment](docs/fluent-ui-adoption.md): the inventory
-  of the earlier component families and the experiments behind the decisions
 - [Release guide](docs/releasing.md): the rehearsal, the size budgets and the
   release controls
 - [Storybook sources](apps/storybook): one integration story per public entry

@@ -16,9 +16,9 @@ The owner’s approved frames are on the **Design draft (target, not built yet)*
 | --- | --- | --- | --- | --- |
 | C1.1 | F | Use the official control for a product input, choice or command. Plain HTML input, select, textarea and button elements exposed as product controls are findings. A file picker opened by a Fluent command is a browser service. | [Fluent for React and Web Components](https://fluent2.microsoft.design/get-started/develop) · [Input](https://fluent2.microsoft.design/components/web/react/core/input/usage) · [Button](https://fluent2.microsoft.design/components/web/react/core/button/usage) | static, browser |
 | C1.2 | E | Public package imports. | [Specification §1](fluent-ui-refactor-spec.md#1-select-the-upstream-version) | static |
-| C1.3 | E | Retired module boundary, including aliases. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | static |
+| C1.3 | E | Retired module boundary, including aliases. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary) | static |
 | C1.4 | E | Exact direct dependencies and host peer resolution. | [Specification §1](fluent-ui-refactor-spec.md#1-select-the-upstream-version) | static |
-| C1.5 | E | Declared specialist integrations. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | static |
+| C1.5 | E | Declared specialist integrations. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary) | static |
 
 ## 2. Theme
 
@@ -27,7 +27,7 @@ The owner’s approved frames are on the **Design draft (target, not built yet)*
 | C2.1 | F | FluentProvider theme selection. | [provider stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-provider/stories/src) | browser |
 | C2.2 | E | Theme construction and official variables. | [Specification §5](fluent-ui-refactor-spec.md#5-theme-and-styling-contract) | static |
 | C2.3 | O | Offer Theme in the application bar with System, Light and Dark. System follows the live preference. A settings control edits the same state. | Owner, 2026-12-01 · three-way Theme · [Settings - Appearance](https://www.figma.com/design/SMMWY1G4RMM5hhXOvaEcie?node-id=113-2) · [provider stories](https://github.com/microsoft/fluentui/tree/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-provider/stories/src) | browser |
-| C2.4 | E | Shadow styles, portals, focus and disposal. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | browser |
+| C2.4 | E | Shadow styles, portals, focus and disposal. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary) | browser |
 | C2.5 | E | Native theme and client registration. | [Specification §5](fluent-ui-refactor-spec.md#5-theme-and-styling-contract) | browser |
 | C2.6 | F | Preserve control identification and keyboard operation in forced colors. | [Pinned forced-colors styles](https://github.com/microsoft/fluentui/blob/6f67915833ad9ddcf03655133dd8d9c9f4806579/packages/react-components/react-button/library/src/components/Button/useButtonStyles.styles.ts) | browser |
 | C2.7 | O | Use the sixteen-step teal ramp below for the product brand, through Fluent’s theme factories. Test the resulting brand text, links, fills and indicators in light and dark. | Owner, 2026-12-01 · one family accent · [Color](https://fluent2.microsoft.design/color) | static, browser |
@@ -117,9 +117,9 @@ The owner’s approved frames are on the **Design draft (target, not built yet)*
 
 | Clause | Class | Application | Source | Verification |
 | --- | --- | --- | --- | --- |
-| C10.1 | X | Publish only the scientific and host integrations and conformance entries listed in the specification. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | static |
+| C10.1 | X | Publish only the scientific and host integrations and conformance entries listed in the specification. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary) | static |
 | C10.2 | X | Keep entries independently loadable and check each recorded gzip budget before release. | [Release guide](releasing.md) | static |
-| C10.3 | X | Propose a shared domain model or host integration when at least two real products need it. Each product owns its composition. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary-after-cutover) | review |
+| C10.3 | X | Propose a shared domain model or host integration when at least two real products need it. Each product owns its composition. | [Specification §2](fluent-ui-refactor-spec.md#2-public-boundary) | review |
 
 ## 11. Verification
 
