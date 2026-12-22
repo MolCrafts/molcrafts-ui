@@ -25,4 +25,4 @@ for (const dir of ["", "apps/storybook", "tests/consumer/app"]) {
   assert.equal(manifest.private, true, `${manifest.name} must stay private`);
   if (dir) assert.equal(manifest.version, "0.0.1", "Applications must not get release versions");
 }
-console.log(`Verified the four package versions and Changesets fixed group on the ${channel} channel.`);
+console.log(`Verified the three package versions and Changesets fixed group on the ${channel} channel.`);

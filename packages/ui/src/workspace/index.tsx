@@ -1,4 +1,4 @@
-import { Button, Toolbar, Tooltip } from "@fluentui/react-components";
+import { Badge, Button, Toolbar, Tooltip, mergeClasses } from "@fluentui/react-components";
 import { Dismiss16Regular } from "@fluentui/react-icons";
 import {
   DockviewReact,
@@ -214,7 +214,6 @@ function DocumentTab({ api }: IDockviewPanelHeaderProps) {
   return (
     <div
       className={styles.tab}
-      title={doc?.description ?? title}
       onAuxClick={event => {
         if (event.button === 1 && close) close(api.id);
       }}
@@ -223,20 +222,28 @@ function DocumentTab({ api }: IDockviewPanelHeaderProps) {
       }}
     >
       {doc?.icon && <span className={styles.icon} aria-hidden>{doc.icon}</span>}
-      <span className={doc?.preview ? `${styles.title} ${styles.preview}` : styles.title}>{title}</span>
-      {doc?.dirty && <span className={styles.dirty} aria-hidden />}
+      <Tooltip content={doc?.description ?? title} relationship="inaccessible">
+        <span className={mergeClasses(styles.title, doc?.preview && styles.preview)}>{title}</span>
+      </Tooltip>
+      {doc?.dirty && <Badge size="tiny" color="important" aria-hidden />}
       {close && (
-        <span
-          className={styles.closeIcon}
-          aria-hidden
-          onPointerDown={event => event.stopPropagation()}
-          onClick={event => {
-            event.stopPropagation();
-            close(api.id);
-          }}
-        >
-          <Dismiss16Regular />
-        </span>
+        // An anchor without href, so Fluent's button carries no focus stop into the tab.
+        <Tooltip content={`Close ${doc ? tabName(doc) : title}`} relationship="label">
+          <Button
+            as="a"
+            role={undefined}
+            tabIndex={undefined}
+            aria-hidden
+            appearance="subtle"
+            size="small"
+            icon={<Dismiss16Regular />}
+            onPointerDown={event => event.stopPropagation()}
+            onClick={event => {
+              event.stopPropagation();
+              close(api.id);
+            }}
+          />
+        </Tooltip>
       )}
     </div>
   );

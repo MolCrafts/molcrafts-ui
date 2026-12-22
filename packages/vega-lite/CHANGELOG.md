@@ -1,5 +1,15 @@
 # @molcrafts/ui-vega-lite
 
+## 0.2.0-alpha.1
+
+### Patch Changes
+
+- Failures, loading states and chart values use Fluent's own components as they come. `ErrorBar` and `createNativeErrorBar` keep the default layout, type and colors of Fluent's message bar and accordion, and a long diagnostic scrolls from the keyboard. The Vega viewers show Fluent's spinner while loading and Fluent's tooltip for mark values, and `<molcrafts-chart>` shows Fluent's spinner. Workspace tabs close with a Fluent button and mark unsaved changes with a Fluent badge. Tab and preview titles show their full text in a Fluent tooltip instead of the browser's `title`.
+- Updated dependencies
+- Updated dependencies [a06a578]
+  - @molcrafts/ui@0.2.0-alpha.1
+  - @molcrafts/ui-vega@0.2.0-alpha.1
+
 ## 0.2.0-alpha.0
 
 ### Minor Changes

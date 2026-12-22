@@ -26,7 +26,7 @@ the integration that lets Fluent run inside a shadow root or an embedded
 viewer, one presentation of errors, and a checker that holds every MolCrafts
 front end to the same recorded choices.
 
-The packages are pre-release, at version 0.2.0-alpha.0. The step from 0.1 is a
+The packages are pre-release, at version 0.2.0-alpha.1. The step from 0.1 is a
 breaking change, and the products that consume the packages are still
 migrating.
 

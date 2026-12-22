@@ -21,7 +21,7 @@
     "Verify downstream product migrations and publisher access in a separately authorized release."
   ],
   "release": {
-    "target": "0.2.0-alpha.0",
+    "target": "0.2.0-alpha.1",
     "channel": "alpha"
   }
 }

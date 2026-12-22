@@ -6,8 +6,8 @@ import {
   type ComponentProps, type ReactNode, type Ref,
 } from "react";
 import {
-  Body1Strong, Button,
-  Subtitle2, createFocusOutlineStyle, makeStyles, mergeClasses, tokens, typographyStyles,
+  Body1Strong, Button, Spinner, Subtitle2, Tooltip,
+  createFocusOutlineStyle, makeStyles, mergeClasses, tokens, typographyStyles,
 } from "@fluentui/react-components";
 import type { Config, Spec, View, ScenegraphEvent } from "vega";
 import { useChartTheme, type ChartTheme } from "./theme";
@@ -83,27 +83,11 @@ const useStyles = makeStyles({
     whiteSpace: "nowrap",
     border: 0,
   },
-  frame: { position: "relative", display: "flex", flexDirection: "column", justifyContent: "flex-start" },
+  frame: { display: "flex", flexDirection: "column", justifyContent: "flex-start" },
   spaced: { marginTop: tokens.spacingVerticalS },
   canvas: { width: "100%", overflow: "hidden" },
   status: { marginBlock: "auto", paddingBlock: tokens.spacingVerticalS },
-  bars: { display: "grid", rowGap: tokens.spacingVerticalS, marginBottom: tokens.spacingVerticalS },
-  bar: { display: "block", height: tokens.spacingVerticalS, borderRadius: tokens.borderRadiusMedium, backgroundColor: tokens.colorNeutralBackground5 },
   empty: { display: "grid", justifyItems: "start", gap: tokens.spacingVerticalXS },
-  tooltip: {
-    position: "absolute",
-    zIndex: 2,
-    pointerEvents: "none",
-    maxWidth: "100%",
-    padding: tokens.spacingHorizontalS,
-    borderRadius: tokens.borderRadiusMedium,
-    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-    backgroundColor: tokens.colorNeutralBackground1,
-    color: tokens.colorNeutralForeground1,
-    boxShadow: tokens.shadow8,
-    whiteSpace: "pre-line",
-    ...typographyStyles.caption1,
-  },
   description: { margin: `${tokens.spacingVerticalS} 0 0` },
 });
 const asError = (error: unknown) => error instanceof Error ? error : new Error(String(error));
@@ -134,13 +118,12 @@ export function VegaView({
   const titleId = useId();
   const descriptionId = useId();
   const host = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLDivElement>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
   const view = useRef<View | null>(null);
   const theme = useChartTheme(host);
   const [error, setError] = useState<Error | null>(null);
   const [pending, setPending] = useState(true);
-  const [tooltip, setTooltip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
+  const [tooltip, setTooltip] = useState<{ text: string; anchor: { getBoundingClientRect(): DOMRect } } | null>(null);
   const callbacks = useRef({ onReady, onError, onSignalChange });
   callbacks.current = { onReady, onError, onSignalChange };
   const latest = useRef({ data, signals });
@@ -184,15 +167,8 @@ export function VegaView({
         if (!alive()) return;
         const text = tooltipText(value);
         if (!text) { setTooltip(null); return; }
-        const bounds = (frame.current ?? host.current!).getBoundingClientRect();
-        const pointer = event as MouseEvent;
-        const y = Math.max(0, (pointer.clientY ?? bounds.top) - bounds.top);
-        setTooltip({
-          text,
-          x: Math.max(8, Math.min(bounds.width - 8, (pointer.clientX ?? bounds.left) - bounds.left)),
-          y,
-          below: y < 28,
-        });
+        const { clientX, clientY } = event as MouseEvent;
+        setTooltip({ text, anchor: { getBoundingClientRect: () => new DOMRect(clientX, clientY) } });
       });
       for (const name of JSON.parse(signalKey) as string[]) active.addSignalListener(name, (name, value) => {
         if (alive()) callbacks.current.onSignalChange?.(name, value);
@@ -237,21 +213,19 @@ export function VegaView({
     onFocus={onFocus} onBlur={onBlur}
     style={{ width: width === undefined ? "100%" : `calc(${width}px + 2 * ${tokens.spacingHorizontalS})`, ...style }}>
     <p id={titleId} className={labelHidden ? styles.hidden : styles.title}>{label}</p>
-    <div ref={frame} className={mergeClasses(styles.frame, !labelHidden && styles.spaced)} style={{ minHeight: height }}>
+    <div className={mergeClasses(styles.frame, !labelHidden && styles.spaced)} style={{ minHeight: height }}>
       <div ref={canvasHost} aria-hidden="true" className={styles.canvas} style={{ flex: state === "ready" ? "1 0 auto" : "0 0 0px", minHeight: state === "ready" ? height : 0 }} />
       {state === "loading" && <div role="status" className={styles.status}>
-        <div aria-hidden="true" className={styles.bars}>
-          {["72%", "44%", "60%"].map(bar => <span key={bar} className={styles.bar} style={{ width: bar }} />)}
-        </div>
-        {loadingFallback}
+        <Spinner size="tiny" label={{ children: loadingFallback }} />
       </div>}
       {state === "empty" && empty && <div className={styles.empty}>
         <EmptyTitle as="h2">{empty.message}</EmptyTitle>
         {empty.action && <Button size={empty.density === "pane" ? "medium" : "small"} onClick={empty.action.run}>{empty.action.label}</Button>}
       </div>}
       {state === "error" && error && <ErrorBar sentence={`Could not display ${label}.`} detail={error.message} />}
-      {tooltip && <div role="tooltip" className={styles.tooltip} style={{ left: tooltip.x, top: tooltip.y,
-        transform: tooltip.below ? "translate(-50%, 12px)" : "translate(-50%, calc(-100% - 8px))" }}>{tooltip.text}</div>}
+      {tooltip && <Tooltip visible relationship="inaccessible" positioning={{ target: tooltip.anchor, position: "above", offset: 8 }}
+        onVisibleChange={(_, { visible }) => { if (!visible) setTooltip(null); }}
+        content={{ children: tooltip.text.split("\n").map((line, index) => <div key={index}>{line}</div>) }} />}
     </div>
     {state === "ready" && description && <p id={descriptionId} className={styles.description}>{description}</p>}
   </div>;

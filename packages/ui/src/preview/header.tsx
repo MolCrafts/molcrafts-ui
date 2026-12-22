@@ -271,9 +271,9 @@ export function PreviewHeader({ mode, product, productMarkUrl, title, meta, acti
           <img src={productMarkUrl} alt={product} tabIndex={0} className={styles.product} />
         </Tooltip>
         {title && (
-          <Body1Strong className={styles.title} title={title}>
-            {title}
-          </Body1Strong>
+          <Tooltip content={title} relationship="inaccessible">
+            <Body1Strong className={styles.title}>{title}</Body1Strong>
+          </Tooltip>
         )}
         {meta && <Caption1 className={mergeClasses(styles.reading, compact && styles.hidden)}>{meta}</Caption1>}
       </div>
