@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The browser suites on the built packages (`pnpm build:packages`). Their reports
-# are merged into .ci-out/junit.xml, also when a suite fails.
+# The browser suites, on the archives of `pnpm prepare:release`. Their reports are
+# merged into .ci-out/junit.xml, also when a suite fails.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

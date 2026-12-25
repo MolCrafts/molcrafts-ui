@@ -13,8 +13,8 @@ run = [
   "pnpm test:ui",
 ]
 
-# The archives, their boundaries and the release rehearsal. `release:status`
-# reads the changeset history against origin/master.
+# The archives and their boundaries. `release:status` reads the changeset
+# history against origin/master.
 [check.package]
 stage = "master"
 setup = "git fetch -q --unshallow origin '+refs/heads/*:refs/remotes/origin/*' && corepack enable && pnpm install --frozen-lockfile"
@@ -23,13 +23,13 @@ run = [
   "pnpm verify:packages",
   "pnpm verify:chart-boundaries",
   "pnpm release:status",
-  "pnpm verify:release",
 ]
 
+# The release rehearsal, whose archives the first browser test installs.
 [check.browsers]
 stage = "master"
 setup = "corepack enable && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium"
-run = ["pnpm build:packages", "scripts/browser-tests.sh"]
+run = ["pnpm prepare:release", "scripts/browser-tests.sh"]
 junit = ".ci-out/junit.xml"
 dashboard = "tests"
 
