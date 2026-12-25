@@ -1,141 +1,15 @@
+# Tests pull requests from forks, and everything on master. The checks are in
+# .github/ci.toml, the scheme in MolCrafts/molcrafts-ci/docs/ci.md.
 name: test
-
 on:
   push:
-    branches: ["**"]
+    branches: [master]
   pull_request:
     branches: [dev, master]
   workflow_dispatch:
-
 permissions:
   contents: read
-
-# Independent workflow/event/ref groups; feature pushes supersede older runs.
-concurrency:
-  group: test-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ !contains(fromJSON('["refs/heads/dev","refs/heads/master"]'), github.ref) && !startsWith(github.ref, 'refs/tags/') }}
-
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  # Where this run happens, decided once: MolCrafts/molcrafts-ci context.yml.
-  context:
-    permissions:
-      contents: read
-    name: test
-    uses: MolCrafts/molcrafts-ci/.github/workflows/context.yml@f545bed45f7b6314d81b926fdb7e819f040eeafd
-
-  browsers:
-    name: test / browsers
-    needs: context
-    if: needs.context.outputs.skip-pr != 'true'
-    runs-on: ubuntu-latest
-    env:
-      JUNIT: ${{ github.workspace }}/.ci-out/junit
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # release:status reads the changeset history against origin/master.
-          fetch-depth: 0
-      # Node only: this workspace installs with pnpm, not npm.
-      - uses: MolCrafts/molcrafts-ci/actions/setup-node@f545bed45f7b6314d81b926fdb7e819f040eeafd
-        with:
-          node-version: "24"
-          install: "false"
-      # The pnpm version is package.json's packageManager.
-      - uses: pnpm/action-setup@v4
-      # uv for `molci snapshot`; Python 3.12+ for actions/report.
-      - uses: MolCrafts/molcrafts-ci/actions/setup-python@f545bed45f7b6314d81b926fdb7e819f040eeafd
-      - run: pnpm install --frozen-lockfile
-      # The one package build; every later step reads these dist/ trees.
-      - run: pnpm typecheck
-      - name: Verify generated license notices
-        run: git diff --exit-code -- packages/*/THIRD_PARTY_NOTICES.md
-      - run: pnpm verify:chart-boundaries
-      - run: pnpm test:charts
-      - run: pnpm test:ui
-      - run: pnpm release:status
-      - run: pnpm verify:release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-rehearsal
-          path: release-artifacts/packages
-          retention-days: 7
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm verify:react18-tarball
-      # The fixture alone: `pnpm build:consumer` would rebuild ui and charts.
-      - run: pnpm --filter @molcrafts/consumer-fixture build
-      - name: Consumer fixture
-        env:
-          PLAYWRIGHT_JUNIT_OUTPUT_NAME: ${{ env.JUNIT }}/consumer.xml
-        run: pnpm test:consumer --reporter=list,junit
-      # Storybook alone: `pnpm build:storybook` would rebuild every package.
-      - run: pnpm --filter @molcrafts/storybook build
-      - name: Storybook
-        env:
-          PLAYWRIGHT_JUNIT_OUTPUT_NAME: ${{ env.JUNIT }}/storybook.xml
-        run: pnpm test:storybook --reporter=list,junit
-      # These run even when a suite failed: a red run is exactly the one whose
-      # tests record is worth keeping. The suites already decided the verdict.
-      - name: Merge suite reports
-        if: ${{ !cancelled() }}
-        run: node scripts/merge-junit.mjs .ci-out/junit.xml "$JUNIT/consumer.xml" "$JUNIT/storybook.xml"
-      - name: Report
-        if: ${{ !cancelled() }}
-        uses: MolCrafts/molcrafts-ci/actions/report@f545bed45f7b6314d81b926fdb7e819f040eeafd
-        with:
-          title: test / browsers
-          junit: .ci-out/junit.xml
-      - name: Build the tests snapshot
-        if: ${{ !cancelled() && needs.context.outputs.upstream == 'true' && hashFiles('.ci-out/junit.xml') != '' }}
-        # Only a push to master becomes project history; anything else is
-        # validated and uploaded untracked, never published.
-        run: |
-          uvx --from "git+https://github.com/MolCrafts/molcrafts-ci@f545bed45f7b6314d81b926fdb7e819f040eeafd" molci snapshot \
-            --out .ci-out/snapshots \
-            --junit .ci-out/junit.xml \
-            --tests-producer playwright \
-            ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') && '--track' || '' }}
-      - name: Submit to the MolCrafts CI dashboard
-        if: ${{ !cancelled() && needs.context.outputs.upstream == 'true' && hashFiles('.ci-out/snapshots/*.json') != '' }}
-        uses: MolCrafts/molcrafts-ci/actions/submit@f545bed45f7b6314d81b926fdb7e819f040eeafd
-        with:
-          snapshot-path: .ci-out/snapshots/*.json
-          project: molcrafts-ui
-          ssh-key: ${{ secrets.MOLCRAFTS_CI_SSH_KEY }}
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: storybook
-          path: storybook-static
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: browser-test-diagnostics
-          path: test-results
-          retention-days: 7
-
-  workflow-policy:
-    name: test / workflows
-    needs: context
-    if: needs.context.outputs.skip-pr != 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: MolCrafts/molcrafts-ci/actions/check-workflows@f545bed45f7b6314d81b926fdb7e819f040eeafd
-
-  result:
-    name: test / result
-    needs: [context, browsers, workflow-policy]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Every job succeeded or was skipped
-        env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
-        run: echo "$RESULTS" | jq -e 'all(.[]; . == "success" or . == "skipped")'
+  test:
+    uses: MolCrafts/molcrafts-ci/.github/workflows/ci.yml@v1
+    secrets: inherit
