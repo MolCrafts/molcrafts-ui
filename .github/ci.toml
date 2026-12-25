@@ -1,0 +1,41 @@
+# The checks of this repository: MolCrafts/molcrafts-ci/docs/ci.md.
+[tools]
+node = "24"
+
+# `typecheck` builds the packages once; the later steps read their dist/.
+[check.test]
+paths = ["packages/*", "apps/*", "tests/*", "scripts/*", "release/*", "package.json", "pnpm-*.yaml", "tsconfig*.json"]
+setup = "corepack enable && pnpm install --frozen-lockfile"
+run = [
+  "pnpm typecheck",
+  "git diff --exit-code -- packages/*/THIRD_PARTY_NOTICES.md",
+  "pnpm test:charts",
+  "pnpm test:ui",
+]
+
+# The archives, their boundaries and the release rehearsal. `release:status`
+# reads the changeset history against origin/master.
+[check.package]
+stage = "master"
+setup = "git fetch -q --unshallow origin '+refs/heads/*:refs/remotes/origin/*' && corepack enable && pnpm install --frozen-lockfile"
+run = [
+  "pnpm build:packages",
+  "pnpm verify:packages",
+  "pnpm verify:chart-boundaries",
+  "pnpm release:status",
+  "pnpm verify:release",
+]
+
+[check.browsers]
+stage = "master"
+setup = "corepack enable && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium"
+run = ["pnpm build:packages", "scripts/browser-tests.sh"]
+junit = ".ci-out/junit.xml"
+dashboard = "tests"
+
+[check.lint]
+stage = "master"
+run = "uvx pre-commit run --all-files --show-diff-on-failure"
+
+[dashboard]
+project = "molcrafts-ui"
