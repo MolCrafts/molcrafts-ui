@@ -1,6 +1,6 @@
 # MolCrafts UI repository rules
 
-Use [MolCrafts choices within Fluent UI](docs/design-constitution.md) and [refactor specification](docs/fluent-ui-refactor-spec.md). User instructions take precedence. The repository uses BSD-3-Clause. Publishing, creating release tags or releases, enabling automatic publishing, and renaming external resources require an explicit request. Read the [release guide](docs/releasing.md) before release work.
+Use [MolCrafts choices within Fluent UI](docs/design-constitution.md) and [specification](docs/fluent-ui-refactor-spec.md). User instructions take precedence. The repository uses BSD-3-Clause. Publishing, creating release tags or releases, enabling automatic publishing, and renaming external resources require an explicit request. Read the [release guide](docs/releasing.md) before release work.
 
 ## Architecture and design
 
