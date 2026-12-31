@@ -60,7 +60,7 @@ describes the procedure.
 
 ## Building from source
 
-Node.js 24 or later and pnpm 12.30.1 are required. The browser test suites
+Node.js 26 or later and pnpm 12.30.1 are required. The browser test suites
 additionally need the Chromium build of Playwright.
 
 ```bash

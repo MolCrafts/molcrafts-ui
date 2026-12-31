@@ -13,7 +13,7 @@ Use [MolCrafts choices within Fluent UI](docs/design-constitution.md) and [speci
 
 ## Validation
 
-Use Node 24+, pnpm 12.30.1 and Playwright Chromium.
+Use Node 26+, pnpm 12.30.1 and Playwright Chromium.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -34,4 +34,4 @@ pnpm prepare:release
 
 Typecheck builds the packages. Package verification audits built archives, entry graphs, gzip budgets, stories, the five conformance configurations and conformance tests. Run the latter independently with `pnpm verify:conformance`. Budget updates require the explicit `--update-size-budget` flag on `pnpm verify:packages`.
 
-Install the hooks with `uvx pre-commit install`, and `molci` once per machine with `uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1"`. A commit checks its own files. A push runs typecheck, the license notices and the chart and UI tests. `master` also runs package verification, the chart boundaries, the release rehearsal and the browser suites. The checks are listed in `.github/ci.toml`; the scheme is described in [molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md). Documentation-only changes need link, consistency and diff checks.
+Install the hooks with `uvx pre-commit install`, and `molci` once per machine with `uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1"`. A commit checks its own files. A push runs all of them: typecheck, the license notices, the chart and UI tests, package verification, the chart boundaries, the release rehearsal and the browser suites. GitHub repeats them for `master`. The checks are listed in `.github/ci.toml`; the scheme is described in [molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md). Documentation-only changes need link, consistency and diff checks.
