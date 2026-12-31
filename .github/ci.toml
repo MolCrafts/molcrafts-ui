@@ -1,0 +1,38 @@
+# The checks of this repository: MolCrafts/molcrafts-ci/docs/ci.md.
+[tools]
+node = "26"
+pnpm = "package.json"
+
+# `typecheck` builds the packages once; the later steps read their dist/.
+[check.test]
+setup = "pnpm install --frozen-lockfile"
+run = [
+  "pnpm typecheck",
+  "git diff --exit-code -- packages/*/THIRD_PARTY_NOTICES.md",
+  "pnpm test:charts",
+  "pnpm test:ui",
+]
+
+# The archives and their boundaries. `release:status` reads the changeset
+# history against origin/master.
+[check.package]
+setup = "git fetch -q --unshallow origin '+refs/heads/*:refs/remotes/origin/*' && pnpm install --frozen-lockfile"
+run = [
+  "pnpm build:packages",
+  "pnpm verify:packages",
+  "pnpm verify:chart-boundaries",
+  "pnpm release:status",
+]
+
+# The release rehearsal, whose archives the first browser test installs.
+[check.browsers]
+setup = "pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium"
+run = ["pnpm prepare:release", "scripts/browser-tests.sh"]
+junit = ".ci-out/junit.xml"
+dashboard = "tests"
+
+[check.lint]
+run = "uvx pre-commit run --all-files --show-diff-on-failure"
+
+[dashboard]
+project = "molcrafts-ui"

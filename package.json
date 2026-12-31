@@ -27,9 +27,7 @@
     "build:charts": "pnpm --filter @molcrafts/ui-vega build && pnpm --filter @molcrafts/ui-vega-lite build",
     "test:charts": "node --test packages/vega/tests/*.test.mjs packages/vega-lite/tests/*.test.mjs",
     "verify:chart-boundaries": "pnpm --filter @molcrafts/consumer-fixture build:native-vega && node scripts/verify-chart-boundaries.mjs",
-    "verify:conformance": "node scripts/verify-conformance.mjs",
-    "check:commit": "molci run workflows && pnpm typecheck",
-    "check:push": "pnpm verify:packages"
+    "verify:conformance": "node scripts/verify-conformance.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
